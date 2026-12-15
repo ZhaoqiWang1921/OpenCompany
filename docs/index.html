@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Give an AI team its launch brief. Choose an angle, decide whether to hire an editor and compare the drafts. A no-key OpenCompany sample.">
+<meta name="referrer" content="no-referrer">
+<title>OpenCompany — Two decisions, one launch</title>
+<style>
+:root{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;color:#122f29;background:#f5f6ef;--green:#075c4b;--muted:#50685f;--line:#d4dfd6}
+*{box-sizing:border-box}body,p,h1,h2{margin:0}[hidden]{display:none!important}
+header,main,footer{max-width:1060px;width:92%;margin:auto}
+header,footer,.row,.brand,.controls{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:740;letter-spacing:-.6px;gap:9px}
+.logo{width:29px;height:29px;background:var(--green);border-radius:8px;padding:6px}
+.logo:before{content:"";display:block;height:9px;width:9px;border:4px solid #daffa9;border-right-color:transparent;border-radius:50%;transform:rotate(-38deg)}
+a,button{color:var(--green);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+button{border-radius:10px;padding:10px 15px;border:1px solid #b5c8bc;background:transparent}
+button:hover,button:focus-visible{background:#e1ede4}button:focus-visible,a:focus-visible{outline:3px solid #91ba68;outline-offset:3px}
+#lang{padding:6px 12px}.intro{margin:36px 0 26px}h1{font-size:clamp(29px,4.5vw,49px);letter-spacing:-.04em;line-height:1.15;margin:9px 0 12px}
+small,.kicker{font-size:12px;color:var(--green);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+p,footer{color:var(--muted)}.grid{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--line);border-radius:22px;background:white;overflow:hidden;box-shadow:0 12px 42px #20352908}
+section,aside{min-width:0;padding:clamp(22px,3.4vw,38px)}aside{background:#e2eee5;display:flex;flex-direction:column;gap:15px}
+h2{font-size:clamp(22px,2.6vw,29px);letter-spacing:-.02em;line-height:1.25;margin:18px 0 10px}
+#detail{font-size:15px;margin-bottom:23px}
+.choice{display:block;text-align:left;width:100%;padding:14px 18px;margin-top:10px;line-height:1.5;font-size:16px}
+.choice:after{content:"→";float:right}
+.primary{background:var(--green);color:#fff;border-color:var(--green)}.primary:hover,.primary:focus-visible{background:#123e33}
+.progress{display:flex;gap:5px}.progress i{height:5px;width:31px;border-radius:4px;background:#d6dfd6}.progress .on{background:var(--green)}
+#draft{padding:20px;background:#fff;border:1px solid #cedbd1;border-radius:12px;box-shadow:0 5px 0 #c2d7c9;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#draft strong{display:block;color:var(--green);font-size:13px;margin:13px 0 4px}#draft strong:first-child{margin-top:0}
+#draft p{color:#1d372e}#meta,#effect{font-size:14px}#effect{border-left:3px solid #5b8f70;padding-left:12px}
+.controls{justify-content:flex-start;flex-wrap:wrap;margin-top:15px}
+#back{border:0;padding:6px 0;text-decoration:underline}
+footer{padding:22px 0;font-size:13px}footer a{white-space:nowrap}
+@media(max-width:730px){.grid{grid-template-columns:1fr}header{padding:13px 0}.intro{margin:21px 0 16px}h1{letter-spacing:-.03em}footer{align-items:flex-start;flex-wrap:wrap}.choice{padding:11px 13px}section,aside{padding:19px}#detail{margin-bottom:15px}#draft{padding:15px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo" aria-hidden="true"></span>OpenCompany</div><button id="lang">中文</button></header>
+<main>
+  <div class="intro"><div class="kicker" id="tag"></div><h1 id="headline"></h1><p id="brief"></p></div>
+  <div class="grid">
+    <section aria-live="polite">
+      <div class="row"><small id="step"></small><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></div>
+      <h2 id="question" tabindex="-1"></h2><p id="detail"></p>
+      <button class="choice primary" id="yes"></button>
+      <button class="choice" id="no"></button>
+      <div class="controls"><button id="back" hidden></button><button id="reset" hidden></button></div>
+    </section>
+    <aside>
+      <div class="row"><small id="preview"></small><span id="meta"></span></div>
+      <div id="draft"></div><p id="effect"></p>
+    </aside>
+  </div>
+  <noscript>This interactive sample needs JavaScript.</noscript>
+</main>
+<footer><span id="disclosure"></span><a id="repo" hidden>GitHub ↗</a></footer>
+<script>
+'use strict';
+// Only the marked data is generated, from the local sample provider.
+const cases = /* sample:start */
+{
+  "00": {
+    "reviews": 2,
+    "team": 4,
+    "text": "# OpenCompany 首发文案\n\n## X\n\nOne brief. One budget. Drafts for two audiences. With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n把来回转发的工作交给 AI 团队\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？"
+  },
+  "01": {
+    "reviews": 2,
+    "team": 5,
+    "text": "# OpenCompany 首发文案\n\n## X\n\nOne brief. One budget. Drafts for two audiences. With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n把来回转发的工作交给 AI 团队\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？\n\n## Alternative opening for X\n\nI gave OpenCompany its first assignment: write its own launch posts.\n\n备选标题 · 我把新产品的首发，交给了它自己的 AI 团队"
+  },
+  "10": {
+    "reviews": 2,
+    "team": 4,
+    "text": "# OpenCompany 首发文案\n\n## X\n\nMy AI team just asked for a second editor. Should I say yes? With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n今天，AI 团队向我申请招人\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？"
+  },
+  "11": {
+    "reviews": 2,
+    "team": 5,
+    "text": "# OpenCompany 首发文案\n\n## X\n\nMy AI team just asked for a second editor. Should I say yes? With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n今天，AI 团队向我申请招人\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？\n\n## Alternative opening for X\n\nI gave OpenCompany its first assignment: write its own launch posts.\n\n备选标题 · 我把新产品的首发，交给了它自己的 AI 团队"
+  }
+}
+/* sample:end */;
+const get = id => document.getElementById(id);
+// The repository link is only offered on the project’s public Pages site.
+if(location.origin==='https://danielqingz.github.io'){
+  get('repo').href='https://github.com/danielqingz/OpenCompany';
+  get('repo').hidden=false;
+}
+let zh = navigator.language.startsWith('zh');
+let choices = '';
+const t = (en, cn) => zh ? cn : en;
+function draw(focus=false) {
+  document.documentElement.lang=zh?'zh-CN':'en';
+  const step=choices.length, story=choices[0]==='1', hire=choices[1]==='1';
+  const output=cases[choices.slice(0,2).padEnd(2,'0')];
+  const screen=[
+    [t('Product lead','产品负责人'),t('What should lead the post?','首发文案用什么开场？'),
+     t('A hiring request puts readers in your seat. A direct pitch shows them what they get.','招聘故事让读者体验一次决策。直接介绍成果，读者一眼就能看出产品用途。'),
+     t('Open with the hiring story','用招聘故事开场'),t('Lead with the deliverables','直接展示成果')],
+    [t('Editorial lead','编辑负责人'),t('Bring in a bilingual editor?','增加一位双语编辑吗？'),
+     t('The team has both drafts. An extra editor adds a second opening for each platform. This sample costs $0 either way.','两份初稿已完成。多一位编辑可以为两个平台分别提供备选开头。示例两种选择都免费。'),
+     t('Add an editor for alternatives','增员，补充备选开头'),t('Keep the current team','保留现有团队')],
+    [t('Final review','最终验收'),t('Would you sign off on this?','这份稿件可以验收吗？'),
+     t('Check both drafts. If you’re happy with them, sign off to download the copy. Nothing gets posted.','请核对两份文案。验收后可下载文稿，不会对外发布。'),
+     t('Accept both drafts','验收两份文稿'),t('Revisit the hiring decision','重新决定是否增员')],
+    [t('Accepted','已验收'),t('Your launch copy is ready.','首发文案已备好。'),
+     t('Two decisions shaped these drafts. Take a copy or try the other path to compare results.','两次决定改变了最终文案。下载文稿，或换一条路径比较结果。'),
+     t('Download Markdown','下载 Markdown 文稿'),t('Try another path','试试另一种选择')]
+  ][step];
+  const text={
+    lang:zh?'English':'中文',tag:t('Interactive sample  /  No API key','交互示例  /  无需密钥'),
+    headline:t('Give your AI team its first brief.','给你的 AI 团队第一项任务。'),
+    brief:t('You’re the CEO. Your team is writing OpenCompany’s launch posts for X and Xiaohongshu.','你是 CEO。团队要给 OpenCompany 写一条 X 帖子和一篇小红书短文。'),
+    step:(step===3?'✓':('0'+(step+1)+' / 03'))+'   ·   '+screen[0],
+    question:screen[1],detail:screen[2],yes:screen[3],no:screen[4],
+    back:t('Go back','上一步'),reset:t('Start over','从头开始'),
+    preview:step===0?t('Opening options','开头预览'):step===1?t('Drafts','初稿'):t('Launch copy','首发稿'),
+    meta:output.team+t(' roles',' 个角色')+(step>=2?' · '+output.reviews+t(' reviews',' 次审核'):''),
+    effect:step===0?t('Pick an angle to see both posts.','选择方向后，查看两份初稿。'):
+      (story?t('Angle: hiring story.','方向 · 招聘故事。'):t('Angle: deliverables.','方向 · 直接展示成果。'))+
+      (step<2?'':hire?t(' Added two alternate openings.','新增两个备选开头。'):t(' Kept the two original drafts.','保留两份原稿。')),
+    disclosure:t('Prewritten sample from four offline runs. No live AI calls, charges or publishing.','来自四条离线流程的预设文稿。无实时模型调用，不收费、不发布。'),
+    repo:t('View on GitHub ↗','查看 GitHub ↗')
+  };
+  for(const [id,value] of Object.entries(text))get(id).textContent=value;
+  get('back').hidden=step!==1&&step!==2;
+  get('reset').hidden=step!==2;
+  document.querySelectorAll('.progress i').forEach((node,i)=>node.className=i<=step?'on':'');
+  const draft=get('draft');
+  draft.replaceChildren();
+  function add(tag,value){const node=document.createElement(tag);node.textContent=value;draft.append(node)}
+  if(step===0){
+    for(const key of ['10','00']){
+      add('strong',key==='10'?t('A  /  Story','A  /  故事'):t('B  /  Deliverables','B  /  成果'));
+      const blocks=cases[key].text.split('\n\n');
+      add('p',zh?blocks[4]:blocks[2].split(' With OpenCompany')[0]);
+    }
+  }else{
+    for(const block of output.text.split('\n\n').slice(1)){
+      add(block.startsWith('## ')?'strong':'p',block.replace(/^## /,''));
+    }
+  }
+  if(focus)get('question').focus();
+}
+get('yes').onclick=()=>{
+  if(choices.length<3){choices+='1';draw(true);return}
+  const url=URL.createObjectURL(new Blob([cases[choices.slice(0,2)].text],{type:'text/markdown;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=url;a.download='OpenCompany-sample.md';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+get('no').onclick=()=>{
+  choices=choices.length===3?'':choices.length===2?choices.slice(0,1):choices+'0';
+  draw(true);
+};
+get('back').onclick=()=>{choices=choices.slice(0,-1);draw(true)};
+get('reset').onclick=()=>{choices='';draw(true)};
+get('lang').onclick=()=>{zh=!zh;draw()};
+draw();
+</script>
+</body>
+</html>

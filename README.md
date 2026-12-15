@@ -1,12 +1,34 @@
 # OpenCompany
 
-给 AI 团队一个目标和一笔模型预算。团队分工、起草和审核，你决定关键取舍，验收最终成果。
+**Give an AI team a goal and a budget. Make the key decisions. Review the result.**
+
+[中文使用说明](#第一次体验) · [Milestones](TODO.md) · [MIT](LICENSE)
+
+**Local alpha · text only.** OpenCompany plans a small team, routes work for review and asks you to approve changes to the brief, staffing or budget. You can send a draft back with feedback before accepting it.
+
+### Try two decisions in your browser
+
+Download [docs/index.html](docs/index.html) and open the saved file in a browser. If you are on GitHub, use **Download raw file**. Pick a launch angle, then decide whether to add a bilingual editor. Go back to compare the drafts. This English/Chinese preview replays four prewritten examples. No install, account, API key or network access is required for the walkthrough.
+
+### Run the local workspace
+
+On macOS or Linux with Python 3.10+, run this from the project directory.
+
+```sh
+python3 server.py --open
+```
+
+The local workspace currently uses Chinese labels. Choose **打开离线示例** for the no-cost walkthrough. To try your own goal, use an OpenAI API key and set a USD budget. Paid end-to-end runs are still pending validation. Model spend is estimated. The local workspace stores project text in SQLite and sends live project context to OpenAI. It does not post, pay, run generated code or reuse chat subscriptions.
 
 ## 第一次体验
 
+给 AI 团队一个目标和一笔模型预算。团队分工、起草和审核，你决定关键取舍，验收最终成果。
+
+只想试一次决策？下载 [docs/index.html](docs/index.html) 后用浏览器打开，支持中英文，离线预设文稿。以下步骤用于本机完整工作台。
+
 1. Mac 双击 `OpenCompany.command`，或在项目目录运行 `python3 server.py --open`。需要 macOS 或 Linux 和 Python 3.10+，无第三方运行依赖。保持终端开启，按 Ctrl+C 可以关闭服务。
 2. 在 [本机工作台](http://127.0.0.1:8741/) 选择 **打开离线示例**。试试主打 CEO 体验，批准本地化编辑加入，查看首发文案里新增的备选标题。
-3. 通过验收后，可以下载 Markdown 文稿。新建项目后，右上角「项目记录」可以找回旧稿。
+3. 通过验收后，可以下载 Markdown 文稿，也可以单独下载只含统计与费用的英文项目摘要。新建项目后，右上角「项目记录」可以找回旧稿。
 
 离线示例使用固定文案，走实际任务和审批流程，不需要密钥、不调用模型。两次选择会改变文案。自由意见只作记录，离线示例不会理解或改写自定义要求。
 
@@ -27,9 +49,10 @@
 ## 开发与测试
 
 ```sh
-python3 -B -m unittest -v
-for file in test_*.cjs; do node "$file" || exit; done
+./check.sh
 ```
+
+改动离线样例后先用 `python3 -B build_preview.py` 更新演示文稿。受限环境可运行 `./check.sh --no-listen`，这会明确跳过真实端口测试，保留内存 HTTP 路由验证。
 
 测试使用替身模型，HTTP 集成测试需要允许本机监听临时端口。前端测试使用 Node.js 22。尚未完成付费模型端到端验收。
 

@@ -1,3 +1,4 @@
+import os
 import threading
 import unittest
 from pathlib import Path
@@ -181,6 +182,7 @@ class RunTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 money(v)
 
+    @unittest.skipIf(os.getenv("OPENCOMPANY_TEST_NO_LISTEN") == "1", "TCP disabled by --no-listen")
     def test_http_entry_point_with_fake_provider(self):
         c = Company(self.db, lambda _: self.mock)
         with ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as http:

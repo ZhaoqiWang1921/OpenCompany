@@ -31,14 +31,14 @@ def sample_step(data):
         return dict(artifact="两份文案均为草稿，未宣称自动发布或付款。", verdict="pass")
     if job == "draft":
         story = any(x["status"] == "approved" for x in data["prior_decisions"])
-        x = ("My AI team just asked me to hire a new writer. I get to decide."
-             if story else "One brief, one budget, two drafts. No workflow to set up.")
+        x = ("My AI team just asked for a second editor. Should I say yes?"
+             if story else "One brief. One budget. Drafts for two audiences.")
         cn = ("今天，AI 团队向我申请招人" if story else "把来回转发的工作交给 AI 团队")
         return dict(artifact=f"## X\n\n{x} With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n"
                              f"## 小红书\n\n{cn}\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？",
                     action=dict(kind="hire", name="本地化编辑", tier="standard", department="marketing",
-                                title="增加一名本地化编辑？", detail="补充一个适合小红书的备选标题。不增员则保留现有标题。",
-                                instruction="提供一个备选标题"))
+                                title="增加一名本地化编辑？", detail="补充 X 和小红书各一个备选开头。不增员则只交付两份原稿。",
+                                instruction="提供两种语言的备选开头"))
     if data["final"]:
         copy = next(x.split(": ",1)[1] for x in data["dependencies"] if x.startswith("起草双平台文案 "))
         extra = next((x.split(": ",1)[1] for x in data["dependencies"] if x.startswith("新员工的首项工作 ")), "")
@@ -46,5 +46,5 @@ def sample_step(data):
         return dict(artifact="# OpenCompany 首发文案\n\n" + copy + ("\n\n"+extra if extra else "")
                     + ("\n\n待人工落实的 CEO 意见（离线示例）\n" + "\n".join(notes) if notes else ""))
     if data["task"] == "新员工的首项工作":
-        return dict(artifact="备选标题 · 我把新产品的首发，交给了它自己的 AI 团队")
+        return dict(artifact="## Alternative opening for X\n\nI gave OpenCompany its first assignment: write its own launch posts.\n\n备选标题 · 我把新产品的首发，交给了它自己的 AI 团队")
     return dict(artifact="从团队申请招聘、用户做决定的场景切入。")

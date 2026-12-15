@@ -35,17 +35,41 @@ function row(title, body) {
 function list(id,items,project,empty) {
   $(id).replaceChildren(...(items.length ? items.map(project) : [elem('p',empty,'muted')]));
 }
+function downloadMarkdown(text, name) {
+  const href=URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));
+  const link=elem('a');
+  link.href=href;
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(href),2000);
+}
 function documentView(a, expanded=false) {
   const d=elem(expanded?'div':'details','','lineitem');
   d.append(elem(expanded?'strong':'summary',a.title+' · v'+(a.version||1)+' · '+label(a.review_status)),
-    elem('pre',a.text),button('下载文稿',()=>{
-      const href=URL.createObjectURL(new Blob([a.text],{type:'text/markdown;charset=utf-8'}));
-      const link=elem('a');
-      link.href=href;
-      link.download='OpenCompany-'+a.task+'-v'+(a.version||1)+'.md';
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(href),2000);
-    }));
+    elem('pre',a.text),button('下载文稿',()=>downloadMarkdown(a.text,'OpenCompany-'+a.task+'-v'+(a.version||1)+'.md')));
+  return d;
+}
+// Only counts and amounts. Never interpolate project text, prompts, names or IDs.
+function projectSummary(s) {
+  const sample=s.run.mode==='sample';
+  const decisions=s.inbox.filter(i=>['approved','rejected'].includes(i.status));
+  const counts=[
+    ['Team size',s.agents.length],
+    ['Completed tasks',s.tasks.filter(t=>t.status==='done').length],
+    ['CEO decisions (including sign-off)',decisions.length],
+    ['Revision requests',s.events.filter(e=>e.kind==='rework').length],
+    ['Estimated model spend',usd(s.run.spent)],
+    ['Unconfirmed charges reserved',usd(s.run.held)]
+  ];
+  return ['# OpenCompany', sample?'Offline sample · Prewritten copy · No model calls':'Local text project · Accepted by the CEO',
+          ...counts.map(([k,v])=>'- '+k+' — '+v),
+          'No external publishing or payments were executed.'].join('\n');
+}
+function summaryView(s) {
+  const d=elem('details','','lineitem');
+  const text=projectSummary(s);
+  d.append(elem('summary','项目摘要 · 英文'),elem('p','仅包含统计和费用，不含目标、姓名、意见或正文。下载前请核对。'),
+           elem('pre',text),button('下载摘要',()=>downloadMarkdown(text,'OpenCompany-summary.md')));
   return d;
 }
 function decision(i,s) {
@@ -122,7 +146,7 @@ function render(s) {
   const pending=s.inbox.filter(i=>i.status==='pending'&&active);
   const result=s.artifacts.find(a=>a.task===r.accepted);
   $('result-panel').hidden=!result;
-  $('result').replaceChildren(...(result?[documentView(result,true)]:[]));
+  $('result').replaceChildren(...(result?[documentView(result,true),summaryView(s)]:[]));
   $('decision-panel').hidden=!!result;
   $('inbox-title').textContent=pending.length?'等你决定 · '+pending.length:label(r.status);
   const current=s.tasks.find(t=>t.status==='running');

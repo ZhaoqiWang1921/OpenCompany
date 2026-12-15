@@ -72,6 +72,18 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   }
   assert.equal(el('result-panel').hidden,false);
   assert.match(el('result').children[0].children[1].textContent,/备选标题/);
+  const report=el('result').children[1].children[2].textContent;
+  assert.match(report,/Offline sample/);
+  assert.match(report,/Team size — 5/);
+  assert.match(report,/sign-off\) — 4/);
+  assert.match(report,/Revision requests — 1/);
+  assert.doesNotMatch(report,/改标题|小红书|备选标题|OpenCompany 首发/);
+  const live=structuredClone(states.at(-1));
+  Object.assign(live.run,{mode:'live',spent:12345,held:21750,goal:'private goal'});
+  const receipt=ctx.projectSummary(live);
+  assert.match(receipt,/\$0\.012345/);
+  assert.match(receipt,/\$0\.02175/);
+  assert.doesNotMatch(receipt,/private goal|改标题|小红书|备选标题|Offline sample/);
   assert.equal(el('decision-panel').hidden,true);
   assert.equal(el('new').hidden,false);
   console.log('CEO workspace: offline start, choice, hire, revise, accept and document preview passed');
