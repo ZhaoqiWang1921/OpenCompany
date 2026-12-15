@@ -22,7 +22,7 @@ class DeliveryTest(unittest.TestCase):
             data = json.loads(raw)
             self.calls.append(data)
             return provide(data), 20, 30
-        return Company(self.db, lambda _: provider, background=False)
+        return Company(self.db, lambda *_: provider, background=False)
 
     def drain(self, c):
         for _ in range(65):

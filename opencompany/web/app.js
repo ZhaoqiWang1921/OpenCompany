@@ -7,12 +7,14 @@ const labels = {
   accepted:'已验收', superseded:'已替换', draft:'工作稿', acceptance:'验收',
   direction:'方向', design:'设计', hire:'招聘', budget:'模型预算', publish:'发布',
   external_spend:'外部支出', standard:'常规', senior:'资深', idle:'待命', working:'工作中',
-  review:'审核中', approval:'等你决定', reserved:'已预留', uncertain:'费用待确认', settled:'已结算'
+  review:'审核中', approval:'等你决定', reserved:'已预留', uncertain:'费用待确认', settled:'已结算',
+  product:'产品', engineering:'工程', qa:'测试', data:'数据', legal:'法务', finance:'财务',
+  marketing:'市场', hr:'人事', ops:'运营'
 };
 const label = x => labels[x] || x || '—';
 const usd = x => Number.isFinite(x) ? '$'+(x/1e6).toFixed(6).replace(/(\.[0-9]{2}.*?)0+$/,'$1') : '—';
 const closed = run => ['completed','failed','stopped'].includes(run.status);
-let busy=false, version=0, snapshot='', archive='', creating=false;
+let busy=false, version=0, snapshot='', archive='', creating=false, platforms={};
 const notes = new Map();
 
 function elem(tag, text='', cls='') {
@@ -54,7 +56,7 @@ function projectSummary(s) {
   const sample=s.run.mode==='sample';
   const decisions=s.inbox.filter(i=>['approved','rejected'].includes(i.status));
   const counts=[
-    ['Team size',s.agents.length],
+    ['Team size',s.agents.filter(a=>a.status!=='removed').length],
     ['Completed tasks',s.tasks.filter(t=>t.status==='done').length],
     ['CEO decisions (including sign-off)',decisions.length],
     ['Revision requests',s.events.filter(e=>e.kind==='rework').length],
@@ -120,14 +122,78 @@ function decision(i,s) {
   else n.append(actions,comment);
   return n;
 }
+// One API account: platform, key, and for platforms without a price list, the model and its price.
+function apiFields() {
+  const node=elem('div','','api'), platform=elem('select'), key=elem('input'), url=elem('input'),
+        model=elem('input'), input=elem('input'), output=elem('input'), prices=elem('p','','hint'),
+        link=elem('a','官方价格');
+  key.type='password';
+  key.autocomplete='off';
+  key.placeholder='API Key';
+  url.placeholder='接口地址 https://…/v1';
+  model.placeholder='模型 ID';
+  input.placeholder='输入 $ / 百万 tokens';
+  output.placeholder='输出 $ / 百万 tokens';
+  link.target='_blank';
+  link.rel='noreferrer';
+  node.append(platform,key,url,model,input,output,prices);
+  const current=()=>platforms[platform.value]||{models:[]};
+  function show() {
+    const p=current();
+    key.hidden=!!p.free;
+    url.hidden=!p.needs_url;
+    model.hidden=!p.needs_model;
+    input.hidden=output.hidden=!p.needs_model||!!p.free;
+    link.href=p.pricing||'';
+    prices.hidden=!p.pricing;
+    prices.replaceChildren(p.models.map(m=>m.model+' $'+m.input+' / $'+m.output).join(' · ')+
+      (p.models.length?' · 每百万 tokens　':''),link);
+  }
+  platform.onchange=show;
+  return {
+    node,
+    fill() {
+      const chosen=platform.value||'openai';
+      platform.replaceChildren(...Object.entries(platforms).map(([id,p])=>{
+        const o=elem('option',p.name);
+        o.value=id;
+        return o;
+      }));
+      platform.value=chosen;
+      show();
+    },
+    read() {
+      const p=current(), body={platform:platform.value||'openai',key:key.value.trim()};
+      if(p.needs_url)body.base_url=url.value.trim();
+      if(p.needs_model)body.model=model.value.trim();
+      if(p.needs_model&&!p.free)Object.assign(body,{input_price:input.value.trim(),output_price:output.value.trim()});
+      return body;
+    },
+    name:()=>current().name||'所选平台',
+    clear() {key.value='';}
+  };
+}
+const launchApi=apiFields(), linkApi=apiFields();
+$('api').append(launchApi.node);
+$('link-api').append(linkApi.node);
+// A member's model is one of the project's API accounts at one of two levels.
+function modelOptions(s,chosen) {
+  return (s.run.connections||[]).flatMap(c=>['standard','senior'].map(tier=>{
+    const o=elem('option',c.name+' · '+c.tiers[tier].model+(c.tiers.standard.model===c.tiers.senior.model?' · '+label(tier):''));
+    o.value=c.id+'|'+tier;
+    o.selected=o.value===chosen;
+    return o;
+  }));
+}
 // Server state decides everything. This only projects what each agent is doing.
 function liveOffice(s) {
   const active=new Map(s.tasks.filter(t=>t.status==='running').map(t=>[t.agent,t]));
   const waiting=new Set(s.inbox.filter(i=>i.status==='pending')
     .map(i=>s.tasks.find(t=>t.id===i.source)?.agent).filter(Boolean));
-  return s.agents.map(a=>{
+  const failed=new Set(s.tasks.filter(t=>t.status==='failed').map(t=>t.agent));
+  return s.agents.filter(a=>a.status!=='removed').map(a=>{
     const t=active.get(a.id);
-    return {...a, activity:t?(t.review?'review':'working'):waiting.has(a.id)?'approval':'idle', assignment:t?.title};
+    return {...a, activity:t?(t.review?'review':'working'):failed.has(a.id)?'failed':waiting.has(a.id)?'approval':'idle', assignment:t?.title};
   });
 }
 function render(s) {
@@ -145,9 +211,27 @@ function render(s) {
   $('mode').textContent=(archive?'只读 · ':'')+(sample?'离线示例 · 意见仅作记录':r.staffing==='lean'?'精简团队':'自动组队');
   $('run-goal').textContent=r.goal+' · '+(r.stopping?'等待结算':label(r.status));
   $('totals').textContent=sample?'':'预算 '+usd(r.budget)+'　估算已用 '+usd(r.spent)+'　预留 '+usd(r.held)+'　可用 '+usd(r.budget-r.spent-r.held);
+  const used=r.budget?(r.spent+r.held)/r.budget:0;
+  $('meter').hidden=sample;
+  $('meter').value=Math.min(used,1);
+  $('meter').className=used>=.8?'warn':'';
   $('pause').hidden=!active||r.status!=='running';
   $('resume').hidden=!active||!['paused','needs_key'].includes(r.status);
-  $('resume-label').hidden=sample||($('resume').hidden&&!retry);
+  const inUse=new Set(s.agents.filter(a=>a.status!=='removed').map(a=>a.provider));
+  const missing=sample?[]:r.connections?r.connections.filter(c=>inUse.has(c.id)&&!c.ready):[{id:'',name:'API'}];
+  const asking=!archive&&(retry||!$('resume').hidden)?missing:[];
+  // Rebuild only when the set of missing keys changes, so a half-typed key survives polling.
+  if($('resume-keys').token!==JSON.stringify(asking)){
+    $('resume-keys').token=JSON.stringify(asking);
+    $('resume-keys').replaceChildren(...asking.map(c=>{
+      const field=elem('label',c.name+' Key'), box=elem('input');
+      box.type='password';
+      box.autocomplete='off';
+      box.connection=c.id;
+      field.append(box);
+      return field;
+    }));
+  }
   $('retry').hidden=!retry;
   $('stop').hidden=!active;
   $('new').hidden=!!archive||!closed(r);
@@ -169,27 +253,60 @@ function render(s) {
     list('inbox',pending,i=>decision(i,s),status);
     $('inbox').token=token;
   }
-  $('staff-title').textContent='团队 · '+s.agents.length+' 人';
-  list('agents',liveOffice(s),a=>{
+  const office=liveOffice(s), editable=active&&!sample;
+  $('flow').hidden=s.tasks.length<2;
+  const drawing=Flow.svg(s,label);
+  if($('flow').drawing!==drawing){
+    $('flow').drawing=$('flow').innerHTML=drawing;
+    $('flow').scrollLeft=Flow.focus(s)-$('flow').clientWidth/2;
+  }
+  $('team-tools').hidden=!editable;
+  $('staff-title').textContent='团队 · '+office.length+' 人';
+  const roster=JSON.stringify([office,r.connections,editable,s.ledger.length]);
+  if($('agents').token===roster)return rest();
+  $('agents').token=roster;
+  $('hire-model').replaceChildren(...modelOptions(s));
+  list('agents',office,a=>{
     const person=elem('div','','person');
     const details=elem('div',a.name);
     const spent=s.ledger.filter(l=>l.status==='settled'&&s.tasks.find(t=>t.id===l.task)?.agent===a.id)
       .reduce((total,l)=>total+l.cost,0);
     if(!sample)details.append(elem('small',(a.model||label(a.tier))+' · '+usd(spent)));
-    person.append(elem('b',a.name.slice(0,1)),details,elem('small',a.assignment||label(a.activity),a.activity==='idle'?'':'active'));
+    person.append(elem('b',a.name.slice(0,1)),details,elem('small',a.assignment||label(a.activity),a.activity==='idle'?'':a.activity==='failed'?'alert':'active'));
+    if(editable&&a.activity!=='working'&&a.activity!=='review'){
+      const pick=elem('select');
+      pick.append(...modelOptions(s,a.provider+'|'+a.tier));
+      pick.setAttribute?.('aria-label',a.name+' 的模型');
+      pick.onchange=()=>{
+        const [provider,tier]=pick.value.split('|');
+        action('/staff',{action:'update',id:a.id,provider,tier});
+      };
+      details.append(pick);
+      if(a.id!=='coo')person.append(button('移除',()=>{
+        if(confirm('移除 '+a.name+'？未完成的任务会改派给其他成员。'))action('/staff',{action:'remove',id:a.id});
+      },'quiet'));
+    }
     return person;
   },'正在组队');
+  rest();
+  function rest() {
+  const drafts=s.artifacts.filter(a=>a!==result), decided=s.inbox.filter(i=>i.status!=='pending'||!active);
+  $('tasks-title').textContent='任务 · '+s.tasks.filter(t=>t.status==='done').length+'/'+s.tasks.length;
+  $('artifacts-title').textContent='底稿 · '+drafts.length;
+  $('decisions-title').textContent='决策 · '+decided.length;
+  $('ledger-title').textContent='费用'+(sample?'':' · '+usd(r.spent));
   list('tasks',s.tasks,t=>row(t.title+' · '+label(t.status),staff.get(t.agent)||t.agent),'暂无任务');
-  list('artifacts',s.artifacts.filter(a=>a!==result).reverse(),a=>documentView(a),'尚无文稿');
-  list('decisions',s.inbox.filter(i=>i.status!=='pending'||!active).reverse(),
+  list('artifacts',drafts.reverse(),a=>documentView(a),'尚无文稿');
+  list('decisions',decided.reverse(),
     i=>row(i.title+' · '+(i.superseded?'该版本已替换':i.custom?'采用 CEO 方案':label(i.status)),[i.detail,i.proposed||i.instruction,Number.isFinite(i.amount)&&usd(i.amount),i.comment&&'CEO · '+i.comment].filter(Boolean).join('\n')),'尚无决定');
   list('memory',s.memory||[],m=>row(title(m.task),m.text),'暂无笔记');
   list('events',s.events.slice().reverse(),e=>row(e.at?.slice(11,19)+' UTC',e.detail),'暂无记录');
   list('ledger',s.ledger.slice().reverse(),l=>row(title(l.task)+' · '+label(l.status),
-    '输入 '+(l.input??'—')+' / 输出 '+(l.output??'—')+' tokens · '+usd(l.cost)),'暂无费用');
+    (l.model?l.model+' · ':'')+'输入 '+(l.input??'—')+' / 输出 '+(l.output??'—')+' tokens · '+usd(l.cost)),'暂无费用');
+  }
 }
 async function request(path,body) {
-  const url=path.startsWith('/history')?'/api'+path:'/api/company'+path;
+  const url=/^\/(history|platforms)/.test(path)?'/api'+path:'/api/company'+path;
   const res=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data=await res.json();
   if(!res.ok)throw Error(data.error||'请求失败');
@@ -202,7 +319,7 @@ async function refresh(){
     if(v===version)render(s);
   }catch(e){if(v===version)$('feedback').textContent='读取项目失败：'+e.message;}
 }
-async function action(path,body){
+async function action(path,body,done){
   if(busy||archive)return;
   busy=true; ++version;
   $('feedback').textContent='正在提交…';
@@ -210,6 +327,7 @@ async function action(path,body){
     await request(path,body);
     if(['/start','/sample'].includes(path)){creating=false;notes.clear();}
     if(body.id)notes.delete(body.id);
+    done?.();
     $('feedback').textContent='';
   }catch(e){$('feedback').textContent=e.message;}
   finally{busy=false;await refresh();}
@@ -217,21 +335,37 @@ async function action(path,body){
 $('start').onsubmit=e=>{
   e.preventDefault();
   if(busy)return;
-  const fields={goal:$('goal').value.trim(),budget:$('budget').value.trim(),key:$('key').value.trim(),staffing:$('staffing').value};
-  if(!confirm('将调用 OpenAI，模型预算上限 $'+fields.budget+'。确定启动？'))return;
-  $('key').value='';
+  const fields={goal:$('goal').value.trim(),budget:$('budget').value.trim(),staffing:$('staffing').value,...launchApi.read()};
+  if(!confirm('将调用 '+launchApi.name()+'，预算上限 $'+fields.budget+'。确定启动？'))return;
+  launchApi.clear();
   action('/start',fields);
 };
-$('sample').onclick=()=>{$('key').value='';action('/sample',{});};
+$('hire').onsubmit=e=>{
+  e.preventDefault();
+  const [provider,tier]=$('hire-model').value.split('|');
+  action('/staff',{action:'add',name:$('hire-name').value.trim(),department:$('hire-department').value,
+    provider,tier,instruction:$('hire-task').value.trim()},()=>{$('hire-name').value=$('hire-task').value='';});
+};
+$('link').onsubmit=e=>{
+  e.preventDefault();
+  action('/connect',linkApi.read(),linkApi.clear);
+};
+$('sample').onclick=()=>{launchApi.clear();action('/sample',{});};
 $('pause').onclick=()=>action('/control',{action:'pause'});
 $('stop').onclick=()=>{
   if(confirm('结束后将停止派发，保留已有成果。在途调用仍会结算。'))action('/control',{action:'stop'});
 };
 for(const name of ['retry','resume'])$(name).onclick=()=>{
   if(name==='retry'&&!confirm('重试可能产生新费用。原来未确认的费用仍会保留。'))return;
-  const key=$('resume-key').value.trim();
-  $('resume-key').value='';
-  action('/control',key?{action:name,key}:{action:name});
+  const body={action:name}, keys={};
+  for(const field of $('resume-keys').children){
+    const box=field.children[0], value=box.value.trim();
+    box.value='';
+    if(value&&box.connection)keys[box.connection]=value;
+    else if(value)body.key=value;
+  }
+  if(Object.keys(keys).length)body.keys=keys;
+  action('/control',body);
 };
 function navigate(id='',start=false){
   if(busy)return;
@@ -239,7 +373,7 @@ function navigate(id='',start=false){
   $('history').hidden=true;
   $('history-toggle').setAttribute('aria-expanded','false');
   $('feedback').textContent='';
-  $('key').value='';$('resume-key').value='';
+  launchApi.clear();
   snapshot='';
   refresh();
 }
@@ -257,5 +391,15 @@ $('history-toggle').onclick=async()=>{
     }catch(e){$('feedback').textContent=e.message;}
   }
 };
+$('hire-department').replaceChildren(...['product','engineering','design','qa','data','legal','finance','marketing','hr','ops'].map(d=>{
+  const o=elem('option',label(d));
+  o.value=d;
+  return o;
+}));
+request('/platforms').then(all=>{
+  platforms=Object.fromEntries(Object.entries(all).filter(([,p])=>p&&typeof p.name==='string'&&Array.isArray(p.models)));
+  launchApi.fill();
+  linkApi.fill();
+}).catch(e=>{$('feedback').textContent='读取平台列表失败：'+e.message;});
 refresh();
 setInterval(()=>{if(!busy&&!archive)refresh();},1800);

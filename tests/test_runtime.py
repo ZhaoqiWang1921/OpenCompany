@@ -66,7 +66,7 @@ class RunTest(unittest.TestCase):
         return data, 180, 100
 
     def company(self, mock=None):
-        return Company(self.db, lambda _: mock or self.mock, background=False)
+        return Company(self.db, lambda *_: mock or self.mock, background=False)
 
     def finish_available(self, c):
         for _ in range(65):
@@ -184,7 +184,7 @@ class RunTest(unittest.TestCase):
 
     @unittest.skipIf(os.getenv("OPENCOMPANY_TEST_NO_LISTEN") == "1", "TCP disabled by --no-listen")
     def test_http_entry_point_with_fake_provider(self):
-        c = Company(self.db, lambda _: self.mock)
+        c = Company(self.db, lambda *_: self.mock)
         with ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as http:
             http.company = c
             host = "127.0.0.1:" + str(http.server_port)

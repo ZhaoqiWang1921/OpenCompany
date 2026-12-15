@@ -51,7 +51,7 @@ const ctx=vm.createContext({
     return {ok:true,json:async()=>states[step]};
   }
 });
-vm.runInContext(fs.readFileSync('opencompany/web/app.js','utf8'),ctx);
+for(const f of ['flow.js','app.js'])vm.runInContext(fs.readFileSync('opencompany/web/'+f,'utf8'),ctx);
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
   await flush();

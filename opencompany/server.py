@@ -6,12 +6,14 @@ import sys
 import webbrowser
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from .provider import catalog
 from .runtime import Company
 
 HOST = "127.0.0.1:8741"
 ROOT = Path(__file__).parent
 FILES = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
-         "/app.js": ("app.js", "application/javascript")}
+         "/app.js": ("app.js", "application/javascript"),
+         "/flow.js": ("flow.js", "application/javascript")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -31,6 +33,8 @@ class Handler(BaseHTTPRequestHandler):
         name = self.path.split("?", 1)[0]
         if name == "/api/company":
             return self.reply(200, json.dumps(self.server.company.snapshot()))
+        if name == "/api/platforms":
+            return self.reply(200, json.dumps(catalog()))
         if name == "/api/history":
             return self.reply(200, json.dumps(self.server.company.history()))
         if name.startswith("/api/history/") and name.split("/")[-1]:
@@ -45,9 +49,13 @@ class Handler(BaseHTTPRequestHandler):
         if (self.headers.get("Host") != HOST or self.headers.get("Origin") != "http://"+HOST
                 or self.headers.get("Content-Type") != "application/json"):
             return self.reply(403,'{"error":"只接受本机同源请求"}')
-        routes = {"/api/company/start": ("start", {"goal", "key", "budget"}, {"staffing"}),
+        custom = {"base_url", "model", "input_price", "output_price"}
+        routes = {"/api/company/start": ("start", {"goal", "key", "budget"}, {"staffing", "platform"} | custom),
                   "/api/company/sample": ("sample", set(), set()),
-                  "/api/company/control": ("control", {"action"}, {"key"}),
+                  "/api/company/connect": ("connect", {"platform"}, {"key"} | custom),
+                  "/api/company/staff": ("staff", {"action"}, {"id_", "name", "department", "tier",
+                                                               "provider", "instruction"}),
+                  "/api/company/control": ("control", {"action"}, {"key", "keys"}),
                   "/api/company/decision": ("decide", {"id_", "approve"}, {"comment", "custom"})}
         if self.path not in routes:
             return self.reply(404, "{}")
@@ -59,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError
             method, required, optional = routes[self.path]
-            if method == "decide" and "id" in data and "id_" not in data:
+            if "id" in data and "id_" not in data:
                 data["id_"] = data.pop("id")
             if not required <= data.keys() <= required | optional:
                 raise ValueError
@@ -69,6 +77,8 @@ class Handler(BaseHTTPRequestHandler):
             getattr(self.server.company, method)(**data)
         except ValueError as exc:
             return self.reply(409, json.dumps({"error": str(exc)}))
+        except TypeError:
+            return self.reply(400, '{"error":"请求格式无效"}')
         return self.reply(200, '{"ok":true}')
 
 

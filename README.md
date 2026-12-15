@@ -48,7 +48,7 @@ On macOS you can also double-click `OpenCompany.command`. The server uses the Py
 
 ## Give the team your own goal
 
-Enter a brief, an OpenAI API key and a budget in USD. Confirm paid calls to start. Chat subscriptions do not cover API usage. **Paid end-to-end runs are still awaiting validation.**
+Enter a brief and a budget in USD, pick a model platform and paste its API key. Confirm paid calls to start. Once a project is running you can add more platforms, give each teammate its own model, and add or remove teammates. [Supported platforms and prices](docs/RUNTIME.md#模型平台与价格). Chat subscriptions do not cover API usage. **Paid end-to-end runs are still awaiting validation.**
 
 > Write an English X post, a Chinese Xiaohongshu post and a pre-launch checklist for OpenCompany. Focus on how indie developers can review drafts and control model spending. OpenCompany assigns work, requests approval for extra budget and lets me return a draft with comments. Leave out unverified numbers. Save everything as drafts.
 
@@ -61,7 +61,7 @@ Enter a brief, an OpenAI API key and a budget in USD. Confirm paid calls to star
 ### Costs and privacy
 
 - **Budget.** The workspace reserves funds before each model call and estimates cost from returned usage and configured text rates. The provider's bill may differ. Pausing or stopping leaves in-flight calls active. Unconfirmed charges stay reserved. Retrying can incur another charge.
-- **Data.** Keep this single-user server local. Projects and decisions are stored in plaintext SQLite. The API key stays in process memory and must be re-entered after restart. Live briefs, feedback and handoffs go to OpenAI. Keep sensitive information out of those fields.
+- **Data.** Keep this single-user server local. Projects and decisions are stored in plaintext SQLite. The API key stays in process memory and must be re-entered after restart. Live briefs, feedback and handoffs go to the model platform each teammate uses. Keep sensitive information out of those fields.
 - **External actions.** The team produces text. It cannot browse the web, execute generated code, publish, pay or buy ads. Approving an external action only records your decision and leaves the model budget unchanged.
 
 ## Development

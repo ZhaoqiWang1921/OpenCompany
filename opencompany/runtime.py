@@ -7,7 +7,7 @@ import threading
 from contextlib import closing
 from uuid import uuid4
 
-from .provider import OpenAI, TIERS, cost, usage_count, NoGeneration
+from .provider import Tier, connect, connection, cost, usage_count, NoGeneration
 from .workflow import (INSTRUCTIONS, PLAN, WORK, DECISIONS, MAX_TASKS, MAX_INBOX,
                       timestamp, label, api_key, money, agent, task, parse_plan,
                       attach_reviews, reserve_for, check_text)
@@ -17,10 +17,10 @@ TERMINAL = ("failed", "completed", "stopped")
 
 
 class Company:
-    def __init__(self, db, provider=OpenAI, *, background=True):
+    def __init__(self, db, provider=connect, *, background=True):
         self.db = db
         self.provider = provider
-        self.key = None
+        self.keys = {}  # connection id -> API key, memory only
         self.cv = threading.Condition()
         # Restrict new SQLite files, including journals, to the local operator.
         fd = os.open(db, os.O_CREAT | os.O_RDWR, 0o600)
@@ -31,9 +31,12 @@ class Company:
         self.state = json.loads(row[0]) if row else dict(run=None, agents=[], tasks=[], inbox=[],
                                                        artifacts=[], events=[], ledger=[], memory=[])
         r = self.state["run"]
+        if r and "connections" not in r:  # Projects saved before multiple platforms.
+            r["connections"] = [connection("c1")]
+            for a in self.state["agents"]:
+                a["provider"] = "c1"
         if r and r["status"] not in TERMINAL:
             if r["mode"] == "sample":
-                self.key = "offline-sample"
                 if r["status"] != "paused":
                     r["status"] = "running"
             else:
@@ -43,7 +46,8 @@ class Company:
                     t.update(status="failed", retryable=True)
                     self.event("interrupted", f'{t["title"]} 中断，费用继续保留，不自动重跑。', t)
             for a in self.state["agents"]:
-                a["status"] = "idle"
+                if a["status"] != "removed":
+                    a["status"] = "idle"
             for entry in self.state["ledger"]:
                 if entry["status"] == "reserved":
                     entry["status"] = "uncertain"
@@ -67,7 +71,33 @@ class Company:
 
     def snapshot(self):
         with self.cv:
-            return copy.deepcopy(self.state)
+            s = copy.deepcopy(self.state)
+            for c in (s["run"] or {}).get("connections", []):
+                c["ready"] = self.has_key(c)
+            return s
+
+    def conn(self, id_):
+        found = next((c for c in self.state["run"]["connections"] if c["id"] == id_), None)
+        if not found:
+            raise ValueError("未知的 API 连接")
+        return found
+
+    def tier(self, a, name=None):
+        return Tier(**self.conn(a["provider"])["tiers"][name or a["tier"]])
+
+    def has_key(self, c):
+        return c["keyless"] or c["id"] in self.keys or self.state["run"]["mode"] == "sample"
+
+    def ready(self):
+        return all(self.has_key(self.conn(a["provider"]))
+                   for a in self.state["agents"] if a["status"] != "removed")
+
+    def load_keys(self, key=None, keys=None):
+        if keys is not None and not isinstance(keys, dict):
+            raise ValueError("请输入该平台的 API Key")
+        for id_, value in {**({self.state["run"]["connections"][0]["id"]: key} if key else {}),
+                           **(keys or {})}.items():
+            self.keys[self.conn(id_)["id"]] = api_key(value)
 
     def history(self, run_id=None):
         with self.cv, closing(sqlite3.connect(self.db)) as c:
@@ -79,30 +109,103 @@ class Company:
                    json_extract(state,'$.run.opened') FROM runs ORDER BY seq DESC""")]
 
     def sample(self):
-        self._start(SAMPLE_GOAL, "offline-sample", 0, "sample", "auto")
+        conn = connection("c1", "ollama", model="sample")
+        conn.update(platform="sample", name="离线示例")
+        self._start(SAMPLE_GOAL, "", 0, "sample", "auto", conn)
 
-    def start(self, goal, key, budget, staffing="auto"):
-        goal, key, budget = label(goal, 4000), api_key(key), money(budget)
-        check_text(goal, key)
+    def start(self, goal, key, budget, staffing="auto", platform="openai", **custom):
+        conn = connection("c1", platform, **custom)
+        goal, budget = label(goal, 4000), money(budget)
+        key = "" if conn["keyless"] and not key else api_key(key)
+        check_text(goal, [key])
         if staffing not in ("auto", "lean"):
             raise ValueError("请选择自动或精简团队")
-        self._start(goal, key, budget, "live", staffing)
+        self._start(goal, key, budget, "live", staffing, conn)
 
-    def _start(self, goal, key, budget, mode, staffing):
+    def connect(self, platform, key="", **custom):
+        """Add another API account to the current project."""
+        with self.cv:
+            r = self.state["run"]
+            if not r or r["status"] in TERMINAL or r.get("stopping") or r["mode"] == "sample":
+                raise ValueError("当前项目不能添加 API")
+            if len(r["connections"]) >= 8:
+                raise ValueError("每个项目最多 8 个 API")
+            conn = connection("c%d" % (len(r["connections"]) + 1), platform, **custom)
+            self.keys[conn["id"]] = "" if conn["keyless"] and not key else api_key(key)
+            r["connections"].append(conn)
+            self.event("connected", "已添加 API · " + conn["name"])
+            self.save()
+
+    def staff(self, action, id_=None, name=None, department=None, tier=None, provider=None,
+              instruction=None):
+        """The CEO adds a member with a first assignment, changes a member's model or removes one."""
+        with self.cv:
+            r = self.state["run"]
+            if not r or r["status"] in TERMINAL or r.get("stopping") or r["mode"] == "sample":
+                raise ValueError("当前项目不能调整团队")
+            agents, tasks = self.state["agents"], self.state["tasks"]
+            if action == "add":
+                if any(t.get("final") and t["status"] not in ("queued", "waiting") for t in tasks):
+                    raise ValueError("汇总已开始，不能再加成员")
+                if sum(a["status"] != "removed" for a in agents) >= 100 or len(tasks) >= MAX_TASKS:
+                    raise ValueError("已达到成员或任务上限")
+                a = agent("a_" + uuid4().hex[:24], name, department, tier,
+                          self.conn(provider) if provider else r["connections"][0])
+                instruction = label(instruction, 3000)
+                check_text(instruction, self.keys.values())
+                agents.append(a)
+                self.add_task(instruction.splitlines()[0][:60], a["id"], instruction, ["plan"])
+                self.event("hired", a["name"])
+            else:
+                a = next((x for x in agents if x["id"] == id_ and x["status"] != "removed"), None)
+                if not a or a["status"] == "working":
+                    raise ValueError("成员不存在或正在工作")
+                if action == "update":
+                    a.update(agent(a["id"], a["name"], a["department"], tier or a["tier"],
+                                   self.conn(provider or a["provider"])))
+                    self.event("staff_updated", f'{a["name"]} 改用 {a["model"]}')
+                elif action == "remove" and a["id"] != "coo":
+                    others = ["coo"] + [x["id"] for x in agents if x["status"] != "removed"
+                                        and x["id"] not in ("coo", a["id"])]
+                    moves = [(t, self.heir(t, others)) for t in tasks if t["agent"] == a["id"]
+                             and t["status"] in ("queued", "waiting", "failed")]
+                    for t, heir in moves:
+                        t["agent"] = heir
+                    a["status"] = "removed"
+                    self.event("removed", f'{a["name"]} 已离开，{len(moves)} 项未完成任务已改派')
+                else:
+                    raise ValueError("未知操作")
+            if r["status"] == "running" and not self.ready():
+                r["status"] = "needs_key"
+            self.save()
+            self.cv.notify_all()
+
+    def heir(self, t, candidates):
+        """Whoever takes over must not end up reviewing their own work."""
+        tasks = self.state["tasks"]
+        banned = ({self.find(t["deps"][0])["agent"]} if t["review"] else
+                  {j["agent"] for j in tasks if j["review"] and j["deps"][0] == t["id"]})
+        heir = next((c for c in candidates if c not in banned), None)
+        if not heir:
+            raise ValueError("没有其他成员可以接手审核")
+        return heir
+
+    def _start(self, goal, key, budget, mode, staffing, conn):
         with self.cv:
             if self.state["run"] and self.state["run"]["status"] not in TERMINAL:
                 raise ValueError("请先完成当前项目")
             self.state = dict(run=dict(id=uuid4().hex, goal=goal, budget=budget, spent=0, held=0,
-                                       status="running", mode=mode, staffing=staffing, opened=timestamp()),
-                              agents=[agent("coo", "运营负责人", "ops", "standard")],
+                                       status="running", mode=mode, staffing=staffing, opened=timestamp(),
+                                       connections=[conn]),
+                              agents=[agent("coo", "运营负责人", "ops", "standard", conn)],
                               tasks=[task("plan", "组建公司并制定计划", "coo", "根据目标组队", [])],
                               inbox=[], artifacts=[], events=[], ledger=[], memory=[])
-            self.key = key
+            self.keys = {conn["id"]: key}
             self.event("started", "已收到 CEO 目标")
             self.save()
             self.cv.notify_all()
 
-    def control(self, action, key=None):
+    def control(self, action, key=None, keys=None):
         with self.cv:
             r = self.state["run"]
             if not r or r.get("halted") or r.get("stopping"):
@@ -111,7 +214,9 @@ class Company:
                 retries = [t for t in self.state["tasks"] if t["status"] == "failed"]
                 if not retries or not all(t.get("retryable") for t in retries):
                     raise ValueError("该项目不能重试")
-                self.key = "offline-sample" if r["mode"] == "sample" else api_key(key)
+                self.load_keys(key, keys)
+                if not self.ready():
+                    raise ValueError("请输入 API Key")
                 for t in self.state["tasks"]:
                     if t in retries or t.get("blocked"):
                         t.update(status="queued", blocked=False, retryable=False)
@@ -129,9 +234,8 @@ class Company:
                 r["status"] = "paused"
                 self.event("paused", "已暂停派新任务，在途请求仍会结算。")
             elif action == "resume":
-                if key:
-                    self.key = api_key(key)
-                if not self.key:
+                self.load_keys(key, keys)
+                if not self.ready():
                     raise ValueError("服务已重启，请重新输入 API Key")
                 r["status"] = "running"
                 self.event("resumed", "已恢复派发")
@@ -148,7 +252,7 @@ class Company:
         for item in self.state["inbox"]:
             if item["status"] == "pending":
                 item["status"] = "cancelled"
-        self.key = None
+        self.keys.clear()
         self.event("stopped", "CEO 已结束项目")
 
     def inbox(self, kind, title, detail, source=None, **data):
@@ -166,6 +270,8 @@ class Company:
     def add_task(self, title, who, instruction, deps, **kwargs):
         if len(self.state["tasks"]) >= MAX_TASKS:
             raise ValueError("已达到项目任务上限")
+        if any(a["id"] == who and a["status"] == "removed" for a in self.state["agents"]):
+            who = "coo"
         t = task("t_" + uuid4().hex[:24], title, who, instruction, deps, **kwargs)
         self.state["tasks"].append(t)
         self.event("task_created", title, t)
@@ -188,7 +294,7 @@ class Company:
                 raise ValueError("审批不存在或已处理")
             if comment != "":
                 comment = label(comment, 800)
-                check_text(comment, self.key)
+                check_text(comment, self.keys.values())
             kind = item["kind"]
             if custom and (kind not in ("direction", "design") or not approve or not comment):
                 raise ValueError("自定方案仅适用于方向或设计，请填写具体要求")
@@ -197,7 +303,7 @@ class Company:
                 if approve:
                     r.update(status="completed", accepted=source["id"])
                     self.artifact_for(source)["review_status"] = "accepted"
-                    self.key = None
+                    self.keys.clear()
                     self.event("completed", "CEO 已验收最终稿", source)
                 else:
                     if not comment:
@@ -215,8 +321,8 @@ class Company:
             elif kind == "hire" and approve:
                 if len(self.state["agents"]) >= 100:
                     raise ValueError("公司已达到 100 人上限")
-                self.followup("新员工的首项工作", item["candidate"]["id"],
-                              item["instruction"], item["source"])
+                item["task"] = self.followup("新员工的首项工作", item["candidate"]["id"],
+                                             item["instruction"], item["source"])["id"]
                 self.state["agents"].append(item["candidate"])
                 self.event("hired", item["candidate"]["name"])
             elif kind in ("direction", "design"):
@@ -239,7 +345,7 @@ class Company:
             note = "批准：" if approve else "拒绝："
             self.event("approval_decided", note + item["title"], approval=id_)
             if r["status"] == "waiting":
-                r["status"] = "running" if self.key else "needs_key"
+                r["status"] = "running" if self.ready() else "needs_key"
             self.save()
             self.cv.notify_all()
 
@@ -252,7 +358,8 @@ class Company:
         if instruction:
             instruction = label(instruction, 3000)
         if kind == "task":
-            if not any(a["id"] == proposal.get("agent") for a in self.state["agents"]):
+            if not any(a["id"] == proposal.get("agent") and a["status"] != "removed"
+                       for a in self.state["agents"]):
                 raise ValueError("未知员工")
             self.followup(title, proposal["agent"], instruction or detail, source["id"])
             return
@@ -261,11 +368,12 @@ class Company:
         data = {}
         if kind == "hire":
             candidate = agent("a_" + uuid4().hex[:24], proposal["name"],
-                              proposal["department"], proposal["tier"])
+                              proposal["department"], proposal["tier"],
+                              self.state["run"]["connections"][0])
             if self.state["run"].get("staffing") == "lean" and candidate["tier"] != "standard":
                 raise ValueError("精简团队只接受常规员工")
             data = dict(candidate=candidate, instruction=instruction or detail,
-                        reserve=reserve_for(TIERS[candidate["tier"]]))
+                        reserve=reserve_for(self.tier(candidate)))
         elif kind in ("budget", "external_spend"):
             if proposal.get("currency") != "USD":
                 raise ValueError("请使用 USD")
@@ -334,7 +442,7 @@ class Company:
 
     def prepare(self):
         r = self.state["run"]
-        if not r or r["status"] != "running" or not self.key:
+        if not r or r["status"] != "running" or not self.ready():
             return None
         tasks = self.state["tasks"]
         bad = {"failed", "cancelled"}
@@ -358,7 +466,7 @@ class Company:
             if t.get("final") and not self.ready_to_assemble(t):
                 continue
             a = next(a for a in self.state["agents"] if a["id"] == t["agent"])
-            tier = TIERS[a["tier"]]
+            tier = self.tier(a)
             reserve = 0 if r["mode"] == "sample" else reserve_for(tier)
             shortage = r["spent"] + r["held"] + reserve - r["budget"]
             if shortage > 0:
@@ -385,7 +493,8 @@ class Company:
                                from_agent=prior["agent"])
             self.event("review" if t["review"] else "started_task", t["title"], t)
             self.save()
-            provider = sample_response if r["mode"] == "sample" else self.provider(self.key)
+            provider = (sample_response if r["mode"] == "sample" else
+                        self.provider(self.keys.get(a["provider"], ""), self.conn(a["provider"])))
             return t, a, tier, entry, c, provider
         if any(i["status"] == "pending" for i in self.state["inbox"]):
             r["status"] = "waiting"
@@ -401,7 +510,7 @@ class Company:
             else:
                 r["status"] = "failed"
                 self.event("failed", "项目未通过验收，请检查任务与费用记录")
-                self.key = None
+                self.keys.clear()
         self.save()
         return None
 
@@ -417,13 +526,13 @@ class Company:
         data = dict(goal=self.state["run"]["goal"], task=t["title"], instruction=t["instruction"],
                     staffing=r.get("staffing", "auto"), budget_usd=r["budget"]/1_000_000,
                     available_usd=(r["budget"]-r["spent"]-r["held"])/1_000_000,
-                    task_limits_usd={k:reserve_for(v)/1_000_000 for k,v in TIERS.items()},
+                    task_limits_usd={k: reserve_for(self.tier(a, k))/1_000_000 for k in ("standard", "senior")},
                     criteria=self.find("deliver")["instruction"] if self.find("deliver") else "",
                     task_id=t["id"], final=t.get("final", False), feedback=t.get("feedback", ""),
                     role=a["name"], department=a["department"], review=t["review"],
                     dependencies=related, memory=memory, prior_decisions=decisions,
                     teammates=[dict(id=x["id"], name=x["name"])
-                               for x in self.state["agents"][:15]])
+                               for x in self.state["agents"] if x["status"] != "removed"][:15])
         return json.dumps(data, ensure_ascii=False)
 
     def tick(self):
@@ -457,7 +566,7 @@ class Company:
                 if i + o > tier.salary or o > tier.output or actual > entry["reservation"]:
                     r.update(status="failed", halted=True)
                     t["status"] = "failed"
-                    self.key = None
+                    self.keys.clear()
                     self.event("budget_conflict", "返回用量超出预留，已停止后续模型调用。", t)
                 else:
                     try:
@@ -480,7 +589,8 @@ class Company:
                 t["status"] = "failed"
                 self.event("refused", "无法执行该目标", t)
                 return
-            people, jobs = parse_plan(value, self.state["run"].get("staffing", "auto"))
+            people, jobs = parse_plan(value, self.state["run"].get("staffing", "auto"),
+                                      self.state["run"]["connections"][0])
             self.state["agents"].extend(people)
             self.state["tasks"].extend(jobs)
             self.artifact(t, "\n".join(j["title"] for j in jobs))
@@ -539,8 +649,9 @@ class Company:
             self.event("proposal_ignored", "忽略无效任务或审批提议，保留产物。", t)
 
     def artifact(self, t, content):
-        if self.key:
-            content = content.replace(self.key, "[已删除密钥]")
+        for key in self.keys.values():
+            if key:
+                content = content.replace(key, "[已删除密钥]")
         prior = self.artifact_for(self.find(t["supersedes"])) if t.get("supersedes") else {}
         self.state["artifacts"].append(dict(task=t["id"], title=t["title"], text=content,
                                             artifact_id=prior.get("artifact_id", t["id"]),
@@ -553,5 +664,5 @@ class Company:
         while True:
             with self.cv:
                 self.cv.wait_for(lambda: self.state["run"] and
-                                 self.state["run"]["status"] == "running" and self.key)
+                                 self.state["run"]["status"] == "running" and self.ready())
             self.tick()

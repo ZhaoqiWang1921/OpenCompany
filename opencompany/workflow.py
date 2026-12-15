@@ -1,7 +1,7 @@
 """Validation and model contracts for a single project."""
 import re
 from datetime import datetime, timezone
-from .provider import TIERS, cost
+from .provider import cost, connection
 
 DEPARTMENTS = ("product", "engineering", "design", "qa", "data", "legal",
                "finance", "marketing", "hr", "ops")
@@ -76,16 +76,17 @@ def money(value):
 
 def api_key(key):
     # Deliberately exclude whitespace, non-ASCII and header control characters.
-    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{12,512}", key):
-        raise ValueError("请在本机页面输入 OpenAI API Key")
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,512}", key):
+        raise ValueError("请输入该平台的 API Key")
     return key
 
 
-def agent(id_, name, department, tier):
-    if department not in DEPARTMENTS or not isinstance(tier, str) or tier not in TIERS:
+def agent(id_, name, department, tier, conn):
+    if department not in DEPARTMENTS or not isinstance(tier, str) or tier not in conn["tiers"]:
         raise ValueError("无效部门或员工级别")
     return dict(id=ident(id_), name=label(name, 48), department=department, tier=tier,
-                salary=TIERS[tier].salary, model=TIERS[tier].model, status="idle")
+                provider=conn["id"], salary=conn["tiers"][tier]["salary"],
+                model=conn["tiers"][tier]["model"], status="idle")
 
 
 def task(id_, title, owner, instruction, deps, review=False, round_=0, gate=None):
@@ -94,14 +95,15 @@ def task(id_, title, owner, instruction, deps, review=False, round_=0, gate=None
                 review=review, revision=round_, gate=gate, status="waiting" if gate else "queued")
 
 
-def parse_plan(value, staffing="auto"):
+def parse_plan(value, staffing="auto", conn=None):
+    conn = conn or connection("c1")
     people, jobs = value["agents"], value["tasks"]
     if not isinstance(people, list) or not 2 <= len(people) <= (3 if staffing == "lean" else 7):
         raise ValueError("首批员工数量不合规")
     if not isinstance(jobs, list) or not len(people) <= len(jobs) <= 14:
         raise ValueError("任务数量不合规")
     agents = {a["id"]: a for a in (agent(
-        r["id"], r["name"], r["department"], r["tier"]) for r in people)}
+        r["id"], r["name"], r["department"], r["tier"], conn) for r in people)}
     if len(agents) != len(people) or "coo" in agents:
         raise ValueError("重复的员工")
     if staffing == "lean" and any(a["tier"] != "standard" for a in agents.values()):
@@ -153,6 +155,6 @@ def reserve_for(tier):
     return cost(tier, tier.salary - tier.output, tier.output)
 
 
-def check_text(text, key):
-    if (key and key in text) or re.search(r"sk-(?:proj-)?[A-Za-z0-9_-]{16,}", text):
+def check_text(text, keys=()):
+    if any(k and k in text for k in keys) or re.search(r"sk-(?:proj-)?[A-Za-z0-9_-]{16,}", text):
         raise ValueError("请勿在目标或意见中填写密钥")

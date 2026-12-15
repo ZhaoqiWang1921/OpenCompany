@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenCompany · CEO 工作台</title>
 <link rel="stylesheet" href="/app.css">
+<script defer src="/flow.js"></script>
 <script defer src="/app.js"></script>
 </head>
 <body>
@@ -29,8 +30,8 @@
           <label>团队配置<select id="staffing"><option value="auto">自动 · 2–7 人</option><option value="lean">精简 · 2–3 人，仅常规模型</option></select></label>
           <label>预算上限（美元）<input id="budget" type="text" inputmode="decimal" value="0.25" required></label>
         </div>
-        <label>OpenAI API Key<input id="key" type="password" required autocomplete="off" spellcheck="false" placeholder="sk-…"></label>
-        <p class="hint">密钥不保存。目标与材料会发送给 OpenAI。</p>
+        <div id="api"></div>
+        <p class="hint">密钥不保存。目标与材料会发送给所选平台。</p>
         <button type="submit" class="primary">启动项目 <span>→</span></button>
       </form>
       <aside class="example">
@@ -49,25 +50,42 @@
       <div class="eyebrow" id="mode"></div>
       <h1 id="run-goal"></h1>
       <p id="totals"></p>
+      <progress id="meter" max="1" hidden></progress>
       <div class="actions">
         <button id="pause">暂停</button>
-        <label id="resume-label">API Key<input type="password" id="resume-key" autocomplete="off" placeholder="重启或重试时需要"></label>
+        <div id="resume-keys"></div>
         <button id="resume">继续</button><button id="retry">重试失败任务</button>
         <button id="stop">结束项目</button>
         <button id="new" class="primary">新建项目</button>
       </div>
     </div>
+    <section class="paper" id="flow" aria-label="决策流程"></section>
     <div class="grid">
       <div>
         <section class="paper" id="decision-panel"><h2 id="inbox-title">等你决定</h2><div id="inbox" aria-live="polite"></div></section>
         <section class="paper" id="result-panel" hidden><h2>验收成果</h2><div id="result"></div></section>
-        <details class="paper"><summary>工作底稿与版本</summary><div id="artifacts"></div></details>
-        <details class="paper"><summary>决策记录</summary><div id="decisions"></div></details>
+        <details class="paper"><summary id="artifacts-title"></summary><div id="artifacts"></div></details>
+        <details class="paper"><summary id="decisions-title"></summary><div id="decisions"></div></details>
       </div>
       <aside>
-        <section class="paper"><h2 id="staff-title">团队</h2><div id="agents"></div></section>
-        <details class="paper"><summary>任务进度</summary><div id="tasks"></div></details>
-        <details class="paper"><summary>费用明细</summary><div id="ledger"></div></details>
+        <section class="paper"><h2 id="staff-title">团队</h2><div id="agents"></div>
+          <div id="team-tools">
+            <details><summary>添加成员</summary>
+              <form id="hire">
+                <input id="hire-name" placeholder="角色名" required maxlength="48">
+                <select id="hire-department"></select>
+                <select id="hire-model"></select>
+                <textarea id="hire-task" rows="2" placeholder="第一项任务" required maxlength="3000"></textarea>
+                <button type="submit">加入团队</button>
+              </form>
+            </details>
+            <details><summary>添加 API</summary>
+              <form id="link"><div id="link-api"></div><button type="submit">添加</button></form>
+            </details>
+          </div>
+        </section>
+        <details class="paper"><summary id="tasks-title"></summary><div id="tasks"></div></details>
+        <details class="paper"><summary id="ledger-title"></summary><div id="ledger"></div></details>
         <details class="paper"><summary>项目笔记</summary><div id="memory"></div></details>
         <details class="paper"><summary>运行记录</summary><div id="events"></div></details>
       </aside>
