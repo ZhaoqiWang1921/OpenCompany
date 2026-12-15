@@ -12,11 +12,12 @@ from .workflow import (INSTRUCTIONS, PLAN, WORK, DECISIONS, MAX_TASKS, MAX_INBOX
                       timestamp, label, api_key, money, agent, task, parse_plan,
                       attach_reviews, reserve_for, check_text)
 from .sample import SAMPLE_GOAL, sample_response
+from .office import BackOffice
 
 TERMINAL = ("failed", "completed", "stopped")
 
 
-class Company:
+class Company(BackOffice):
     def __init__(self, db, provider=connect, *, background=True):
         self.db = db
         self.provider = provider
@@ -113,14 +114,16 @@ class Company:
         conn.update(platform="sample", name="离线示例")
         self._start(SAMPLE_GOAL, "", 0, "sample", "auto", conn)
 
-    def start(self, goal, key, budget, staffing="auto", platform="openai", **custom):
+    def start(self, goal, key, budget, staffing="auto", platform="openai", office=False, **custom):
         conn = connection("c1", platform, **custom)
         goal, budget = label(goal, 4000), money(budget)
         key = "" if conn["keyless"] and not key else api_key(key)
         check_text(goal, [key])
         if staffing not in ("auto", "lean"):
             raise ValueError("请选择自动或精简团队")
-        self._start(goal, key, budget, "live", staffing, conn)
+        if type(office) is not bool:
+            raise ValueError("无效设置")
+        self._start(goal, key, budget, "live", staffing, conn, office)
 
     def connect(self, platform, key="", **custom):
         """Add another API account to the current project."""
@@ -134,6 +137,8 @@ class Company:
             self.keys[conn["id"]] = "" if conn["keyless"] and not key else api_key(key)
             r["connections"].append(conn)
             self.event("connected", "已添加 API · " + conn["name"])
+            if self.office():
+                self.assign_models()
             self.save()
 
     def staff(self, action, id_=None, name=None, department=None, tier=None, provider=None,
@@ -153,6 +158,7 @@ class Company:
                           self.conn(provider) if provider else r["connections"][0])
                 instruction = label(instruction, 3000)
                 check_text(instruction, self.keys.values())
+                a["pinned"] = True
                 agents.append(a)
                 self.add_task(instruction.splitlines()[0][:60], a["id"], instruction, ["plan"])
                 self.event("hired", a["name"])
@@ -162,11 +168,11 @@ class Company:
                     raise ValueError("成员不存在或正在工作")
                 if action == "update":
                     a.update(agent(a["id"], a["name"], a["department"], tier or a["tier"],
-                                   self.conn(provider or a["provider"])))
+                                   self.conn(provider or a["provider"])), pinned=True)
                     self.event("staff_updated", f'{a["name"]} 改用 {a["model"]}')
-                elif action == "remove" and a["id"] != "coo":
+                elif action == "remove" and a["id"] != "coo" and not a.get("office"):
                     others = ["coo"] + [x["id"] for x in agents if x["status"] != "removed"
-                                        and x["id"] not in ("coo", a["id"])]
+                                        and not x.get("office") and x["id"] not in ("coo", a["id"])]
                     moves = [(t, self.heir(t, others)) for t in tasks if t["agent"] == a["id"]
                              and t["status"] in ("queued", "waiting", "failed")]
                     for t, heir in moves:
@@ -190,18 +196,21 @@ class Company:
             raise ValueError("没有其他成员可以接手审核")
         return heir
 
-    def _start(self, goal, key, budget, mode, staffing, conn):
+    def _start(self, goal, key, budget, mode, staffing, conn, office=False):
         with self.cv:
             if self.state["run"] and self.state["run"]["status"] not in TERMINAL:
                 raise ValueError("请先完成当前项目")
             self.state = dict(run=dict(id=uuid4().hex, goal=goal, budget=budget, spent=0, held=0,
                                        status="running", mode=mode, staffing=staffing, opened=timestamp(),
-                                       connections=[conn]),
+                                       connections=[conn], office=office),
                               agents=[agent("coo", "运营负责人", "ops", "standard", conn)],
                               tasks=[task("plan", "组建公司并制定计划", "coo", "根据目标组队", [])],
                               inbox=[], artifacts=[], events=[], ledger=[], memory=[])
             self.keys = {conn["id"]: key}
             self.event("started", "已收到 CEO 目标")
+            if office:
+                self.state["agents"].append(dict(agent("legal", "法务", "legal", "standard", conn), office=True))
+                self.screen_goal(goal)
             self.save()
             self.cv.notify_all()
 
@@ -318,13 +327,20 @@ class Company:
                     r["budget"] += item["amount"]
                 elif item.get("blocking_task"):
                     self.find(item["blocking_task"])["status"] = "cancelled"
+                elif item.get("plan"):
+                    self.economize()
+            elif kind == "legal":
+                if item.get("blocking_task"):
+                    if not approve:
+                        self.stop()
+                elif approve:
+                    self.find(item["check"])["verdict"] = "pass"
+                else:
+                    if len(self.state["tasks"]) + 2 > MAX_TASKS:
+                        raise ValueError("已达到项目上限，请下载现有成果")
+                    self.rework(self.find(item["check"]), comment or item["detail"], ceo=True)
             elif kind == "hire" and approve:
-                if len(self.state["agents"]) >= 100:
-                    raise ValueError("公司已达到 100 人上限")
-                item["task"] = self.followup("新员工的首项工作", item["candidate"]["id"],
-                                             item["instruction"], item["source"])["id"]
-                self.state["agents"].append(item["candidate"])
-                self.event("hired", item["candidate"]["name"])
+                self.hire(item)
             elif kind in ("direction", "design"):
                 branches = [t for t in self.state["tasks"] if t["gate"] == id_
                             and t["status"] == "waiting"]
@@ -349,6 +365,14 @@ class Company:
             self.save()
             self.cv.notify_all()
 
+    def hire(self, item):
+        if len(self.state["agents"]) >= 100:
+            raise ValueError("公司已达到 100 人上限")
+        item["task"] = self.followup("新员工的首项工作", item["candidate"]["id"],
+                                     item["instruction"], item["source"])["id"]
+        self.state["agents"].append(item["candidate"])
+        self.event("hired", item["candidate"]["name"])
+
     def action(self, source, proposal):
         if not isinstance(proposal, dict):
             raise ValueError("无效提议")
@@ -359,7 +383,7 @@ class Company:
             instruction = label(instruction, 3000)
         if kind == "task":
             if not any(a["id"] == proposal.get("agent") and a["status"] != "removed"
-                       for a in self.state["agents"]):
+                       and not a.get("office") for a in self.state["agents"]):
                 raise ValueError("未知员工")
             self.followup(title, proposal["agent"], instruction or detail, source["id"])
             return
@@ -372,8 +396,16 @@ class Company:
                               self.state["run"]["connections"][0])
             if self.state["run"].get("staffing") == "lean" and candidate["tier"] != "standard":
                 raise ValueError("精简团队只接受常规员工")
+            if self.office():
+                self.switch(candidate, candidate["tier"])
             data = dict(candidate=candidate, instruction=instruction or detail,
                         reserve=reserve_for(self.tier(candidate)))
+            if self.office():
+                concerns = self.hire_concerns(candidate, data["reserve"])
+                routine = not concerns and self.record("hr", "hire", title, detail, source["id"], **data)
+                if routine:
+                    return self.hire(routine)
+                detail += "\n人事与财务：" + "、".join(concerns or ["审批记录已满"]) + "。"
         elif kind in ("budget", "external_spend"):
             if proposal.get("currency") != "USD":
                 raise ValueError("请使用 USD")
@@ -409,7 +441,9 @@ class Company:
                               review["instruction"], [revision["id"]],
                               review=True, round_=0 if ceo else review["revision"]+1)
         original["replaced_by"] = revision["id"]
-        review["replaced_by"] = check["id"]
+        for other in previous:  # Every review of the old draft is void, whoever asked for the change.
+            if other["review"] and other["deps"][0] == original["id"] and not other.get("replaced_by"):
+                other["replaced_by"] = check["id"]
         self.artifact_for(original)["review_status"] = "superseded"
         replacements = {original["id"]: revision["id"], review["id"]: check["id"]}
         for t in previous:
@@ -470,7 +504,9 @@ class Company:
             reserve = 0 if r["mode"] == "sample" else reserve_for(tier)
             shortage = r["spent"] + r["held"] + reserve - r["budget"]
             if shortage > 0:
-                if pending:
+                # One budget question at a time, including finance's question about the whole plan.
+                if pending or any(i["status"] == "pending" and i["kind"] == "budget"
+                                  for i in self.state["inbox"]):
                     continue
                 if len(self.state["inbox"]) >= MAX_INBOX:
                     t["status"] = "failed"
@@ -499,13 +535,18 @@ class Company:
         if any(i["status"] == "pending" for i in self.state["inbox"]):
             r["status"] = "waiting"
         else:
-            check = next((t for t in tasks if t.get("verdict") == "pass" and
-                          not t.get("replaced_by") and self.find(t["deps"][0]).get("final")), None)
-            if (check and all(t["status"] in ("done", "skipped") for t in tasks)
+            checks = [t for t in tasks if t["review"] and not t.get("replaced_by")
+                      and self.find(t["deps"][0]).get("final")]
+            if (checks and all(t.get("verdict") == "pass" for t in checks)
+                    and all(t["status"] in ("done", "skipped") for t in tasks)
                     and len(self.state["inbox"]) < MAX_INBOX):
+                # A CEO revision request goes back through the reviewer, then legal again.
+                check = next((t for t in checks if t["agent"] != "legal"), checks[0])
+                legal = next((self.artifact_for(t)["text"] for t in checks
+                              if t["agent"] == "legal" and t is not check), None)
                 final = self.find(check["deps"][0])
                 self.inbox("acceptance", "验收最终稿", self.artifact_for(check)["text"],
-                           final["id"], check=check["id"])
+                           final["id"], check=check["id"], **(dict(legal=legal) if legal else {}))
                 r["status"] = "waiting"
             else:
                 r["status"] = "failed"
@@ -521,6 +562,7 @@ class Company:
         memory = [m["text"][:180] for m in self.state["memory"]
                   if not self.find(m["task"]).get("replaced_by")][-5:]
         decisions = [dict(title=i["title"], status=i["status"], comment=i.get("comment", ""),
+                          by=i.get("by", "ceo"),
                           choice=i.get("instruction", "") if i["status"] == "approved" else "")
                      for i in self.state["inbox"] if i["status"] in ("approved", "rejected") and not i.get("superseded")]
         data = dict(goal=self.state["run"]["goal"], task=t["title"], instruction=t["instruction"],
@@ -532,7 +574,8 @@ class Company:
                     role=a["name"], department=a["department"], review=t["review"],
                     dependencies=related, memory=memory, prior_decisions=decisions,
                     teammates=[dict(id=x["id"], name=x["name"])
-                               for x in self.state["agents"] if x["status"] != "removed"][:15])
+                               for x in self.state["agents"]
+                               if x["status"] != "removed" and not x.get("office")][:15])
         return json.dumps(data, ensure_ascii=False)
 
     def tick(self):
@@ -595,10 +638,13 @@ class Company:
             self.state["tasks"].extend(jobs)
             self.artifact(t, "\n".join(j["title"] for j in jobs))
             self.event("org_created", f"创建 {len(people)+1} 人团队")
+            if self.office():
+                self.assign_models()
+                self.budget_check()
         else:
             content = label(value["artifact"], 18000)
             verdict = value.get("verdict")
-            if t["review"] and verdict not in ("pass", "rework"):
+            if t["review"] and verdict not in ("pass", "rework", *(["escalate"] * (t["agent"] == "legal"))):
                 raise ValueError("无效审核结论")
             if t.get("final") and not t.get("supersedes") and len(self.state["tasks"]) >= MAX_TASKS:
                 t["status"] = "failed"
@@ -617,10 +663,14 @@ class Company:
                     self.rework(t, content)
                     if t["status"] == "failed":
                         return
+                elif verdict == "escalate":
+                    self.inbox("legal", "法务提请 CEO 决定", content, original["id"], check=t["id"])
                 else:
                     self.artifact_for(original).update(review_status="approved", approved_by=t["agent"])
                     if original.get("proposal"):
                         self.propose(original, original["proposal"])
+                    if original.get("final") and t["agent"] != "legal":
+                        self.legal_review(original)
             elif t.get("final"):
                 # rework() has already paired a revised draft with its new check.
                 if not t.get("supersedes"):

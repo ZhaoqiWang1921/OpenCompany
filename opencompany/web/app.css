@@ -57,10 +57,12 @@ summary{color:var(--teal)}
 .lineitem textarea{font-size:14px;margin-top:13px}
 #agents{margin-top:18px}
 #agents .person{margin-bottom:0}
-#agents small{display:block}
+#agents small{display:block;margin-left:0}
 #agents .active{color:var(--teal)}
 #agents .alert{color:#b3261e}
-#agents select{margin-top:4px;padding:3px 6px;font-size:12px}
+#agents select{margin-top:4px;padding:3px 6px;font-size:12px;width:100%}
+#agents .person>div{flex:1;min-width:0}
+#agents .person>small,button.quiet{white-space:nowrap;flex:none}
 button.quiet{border:0;background:none;color:var(--muted);font-size:12px;font-weight:400;padding:4px}
 #team-tools details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 #team-tools form,.api{display:grid;gap:8px;margin-top:10px}

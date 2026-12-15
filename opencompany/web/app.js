@@ -54,9 +54,9 @@ function documentView(a, expanded=false) {
 // Only counts and amounts. Never interpolate project text, prompts, names or IDs.
 function projectSummary(s) {
   const sample=s.run.mode==='sample';
-  const decisions=s.inbox.filter(i=>['approved','rejected'].includes(i.status));
+  const decisions=s.inbox.filter(i=>!i.by&&['approved','rejected'].includes(i.status));
   const counts=[
-    ['Team size',s.agents.filter(a=>a.status!=='removed').length],
+    ['Team size',s.agents.filter(a=>a.status!=='removed'&&!a.office).length],
     ['Completed tasks',s.tasks.filter(t=>t.status==='done').length],
     ['CEO decisions (including sign-off)',decisions.length],
     ['Revision requests',s.events.filter(e=>e.kind==='rework').length],
@@ -82,10 +82,12 @@ function decision(i,s) {
     i.detail, i.instruction && '拟执行 · '+i.instruction,
     i.candidate && i.candidate.name+' · '+label(i.candidate.tier)+(sample?' · 示例不计费':' · 首项工作最多预留 '+usd(i.reserve)),
     Number.isFinite(i.amount) && '金额 '+usd(i.amount),
+    i.legal && '法务 · '+i.legal,
     ['publish','external_spend'].includes(i.kind) && '仅记录决定，不会发帖、发布或付款。'
   ].filter(Boolean).join('\n');
   const requester=s.agents.find(a=>a.id===s.tasks.find(t=>t.id===i.source)?.agent);
-  const n=row((requester?requester.name+' · ':'')+label(i.kind)+' / '+i.title,detail);
+  const from=requester?requester.name:i.kind==='legal'?'法务':i.plan?'财务':'';
+  const n=row((from?from+' · ':'')+(from===label(i.kind)?'':label(i.kind)+' / ')+i.title,detail);
   const actions=elem('div','','actions');
   if(source) n.append(documentView(source,final));
   const comment=elem('textarea');
@@ -97,6 +99,7 @@ function decision(i,s) {
   const captions={
     direction:['采用新方向','沿用原案'], design:['采用新方案','保留原设计'],
     hire:['批准增员','原团队继续'], budget:['批准增加 '+usd(i.amount),'不增加'],
+    legal:i.blocking_task?['继续','停止项目']:['接受风险并继续','退回修改'],
     acceptance:['验收并完成','退回修改']
   }[i.kind] || ['批准','拒绝'];
   captions.forEach((caption,index)=>actions.append(button(caption,()=>{
@@ -261,7 +264,7 @@ function render(s) {
     $('flow').scrollLeft=Flow.focus(s)-$('flow').clientWidth/2;
   }
   $('team-tools').hidden=!editable;
-  $('staff-title').textContent='团队 · '+office.length+' 人';
+  $('staff-title').textContent='团队 · '+office.filter(a=>!a.office).length+' 人';
   const roster=JSON.stringify([office,r.connections,editable,s.ledger.length]);
   if($('agents').token===roster)return rest();
   $('agents').token=roster;
@@ -271,9 +274,10 @@ function render(s) {
     const details=elem('div',a.name);
     const spent=s.ledger.filter(l=>l.status==='settled'&&s.tasks.find(t=>t.id===l.task)?.agent===a.id)
       .reduce((total,l)=>total+l.cost,0);
-    if(!sample)details.append(elem('small',(a.model||label(a.tier))+' · '+usd(spent)));
     person.append(elem('b',a.name.slice(0,1)),details,elem('small',a.assignment||label(a.activity),a.activity==='idle'?'':a.activity==='failed'?'alert':'active'));
-    if(editable&&a.activity!=='working'&&a.activity!=='review'){
+    const choosing=editable&&a.activity!=='working'&&a.activity!=='review';
+    if(!sample)details.append(elem('small',(choosing?'':(a.model||label(a.tier))+' · ')+usd(spent)));
+    if(choosing){
       const pick=elem('select');
       pick.append(...modelOptions(s,a.provider+'|'+a.tier));
       pick.setAttribute?.('aria-label',a.name+' 的模型');
@@ -282,7 +286,7 @@ function render(s) {
         action('/staff',{action:'update',id:a.id,provider,tier});
       };
       details.append(pick);
-      if(a.id!=='coo')person.append(button('移除',()=>{
+      if(a.id!=='coo'&&!a.office)person.append(button('移除',()=>{
         if(confirm('移除 '+a.name+'？未完成的任务会改派给其他成员。'))action('/staff',{action:'remove',id:a.id});
       },'quiet'));
     }
@@ -298,7 +302,7 @@ function render(s) {
   list('tasks',s.tasks,t=>row(t.title+' · '+label(t.status),staff.get(t.agent)||t.agent),'暂无任务');
   list('artifacts',drafts.reverse(),a=>documentView(a),'尚无文稿');
   list('decisions',decided.reverse(),
-    i=>row(i.title+' · '+(i.superseded?'该版本已替换':i.custom?'采用 CEO 方案':label(i.status)),[i.detail,i.proposed||i.instruction,Number.isFinite(i.amount)&&usd(i.amount),i.comment&&'CEO · '+i.comment].filter(Boolean).join('\n')),'尚无决定');
+    i=>row(i.title+' · '+(i.superseded?'该版本已替换':i.custom?'采用 CEO 方案':i.by?label(i.by)+'决定':label(i.status)),[i.detail,i.proposed||i.instruction,Number.isFinite(i.amount)&&usd(i.amount),i.comment&&'CEO · '+i.comment].filter(Boolean).join('\n')),'尚无决定');
   list('memory',s.memory||[],m=>row(title(m.task),m.text),'暂无笔记');
   list('events',s.events.slice().reverse(),e=>row(e.at?.slice(11,19)+' UTC',e.detail),'暂无记录');
   list('ledger',s.ledger.slice().reverse(),l=>row(title(l.task)+' · '+label(l.status),
@@ -335,7 +339,7 @@ async function action(path,body,done){
 $('start').onsubmit=e=>{
   e.preventDefault();
   if(busy)return;
-  const fields={goal:$('goal').value.trim(),budget:$('budget').value.trim(),staffing:$('staffing').value,...launchApi.read()};
+  const fields={goal:$('goal').value.trim(),budget:$('budget').value.trim(),staffing:$('staffing').value,office:true,...launchApi.read()};
   if(!confirm('将调用 '+launchApi.name()+'，预算上限 $'+fields.budget+'。确定启动？'))return;
   launchApi.clear();
   action('/start',fields);

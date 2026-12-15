@@ -24,7 +24,9 @@ Use standard by default. Reserve senior for complex synthesis. Budget is USD.
 The LAST job must have id "deliver", nonempty deps, review=false. It combines all
 work into one user-ready Markdown document. Give it specific acceptance criteria.
 A separate final review and CEO acceptance will be added by the system.
-Do not review the same job twice.
+Do not review the same job twice. HR, finance and legal already exist and are run by the
+system: do not add workers or jobs for them. Finance picks each worker's model and legal reviews the
+final deliverable for privacy and policy.
 Have at least one review, one actual cross-department dependency and a final task that assembles usable
 deliverables from earlier work. For a review job set review=true and give exactly one dependency
 owned by a different worker, whose work should be assessed. Do not create external actions.
@@ -39,12 +41,14 @@ internal task, delivering actual usable work (e.g. a draft, code as text, or ana
 "department":"existing department enum for hire","tier":"standard|senior","name":"new role name",
 "amount":"10.00","currency":"USD"}}. Omit action unless needed. task creates a routine follow-up, other kinds need the
 CEO. For both budget and external_spend amount MUST be a positive decimal USD string,
-currency USD. For hires give the first assignment and explain the fallback without a hire.
+currency USD. For hires give the first assignment and explain the fallback without a hire. HR and finance
+approve routine standard hires within budget and send the rest to the CEO.
 For design or direction the existing draft is the default. Give one concrete alternative
 in instruction and compare tradeoffs in detail. Only ask about consequential choices.
 For final=true integrate all relevant inputs and CEO decisions. Provide the complete result,
 not a report about the process. Final and review tasks must not create follow-up work. Publish and external_spend are proposals only and never executed. For review jobs,
-also include "verdict":"pass|rework" and make artifact include actionable feedback. Unsupported
+also include "verdict":"pass|rework" and make artifact include actionable feedback. A legal
+review may instead use "verdict":"escalate" when only the CEO can accept the risk. Unsupported
 execution must be labeled as such. Keep artifacts and notes concise enough to hand off."""
 
 
@@ -104,7 +108,7 @@ def parse_plan(value, staffing="auto", conn=None):
         raise ValueError("任务数量不合规")
     agents = {a["id"]: a for a in (agent(
         r["id"], r["name"], r["department"], r["tier"], conn) for r in people)}
-    if len(agents) != len(people) or "coo" in agents:
+    if len(agents) != len(people) or "coo" in agents or "legal" in agents:
         raise ValueError("重复的员工")
     if staffing == "lean" and any(a["tier"] != "standard" for a in agents.values()):
         raise ValueError("精简团队只使用常规模型")

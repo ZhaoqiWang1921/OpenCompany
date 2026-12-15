@@ -19,11 +19,11 @@ const Flow=(()=>{
       deps:[...t.deps,...(t.gate?['d:'+t.gate]:[])]});
     for(const i of s.inbox){
       const source=s.tasks.find(t=>t.id===i.source);
-      // A budget request blocks its own task, so it sits beside it. Others follow the work that raised them.
-      const deps=i.kind==='budget'&&source?source.deps:[i.check||i.source];
-      nodes.set('d:'+i.id,{id:'d:'+i.id,kind:'ceo',title:i.title,who:'CEO',kindName:i.kind,
+      // The task this decision holds back or released. A blocking decision sits beside its task.
+      const next=s.tasks.find(t=>t.id===(i.blocking_task||i.task));
+      const deps=i.blocking_task&&next?next.deps:[i.check||i.source];
+      nodes.set('d:'+i.id,{id:'d:'+i.id,kind:'ceo',title:i.title,who:i.by||'ceo',kindName:i.kind,
         status:i.superseded?'superseded':i.status,deps});
-      const next=i.kind==='budget'?source:s.tasks.find(t=>t.id===i.task);  // the task this decision released
       if(next)nodes.get(next.id).deps.push('d:'+i.id);
     }
     const all=[...nodes.values()];
@@ -70,9 +70,9 @@ const Flow=(()=>{
         : `<rect width="${W}" height="${H}" rx="${n.kind==='review'?H/2:8}"/>`;
       const inset=n.kind==='task'?12:20;
       return `<g class="node ${n.kind} ${esc(n.status)}" transform="translate(${n.x} ${n.y})">`+
-        `<title>${esc(n.title)} · ${esc(n.who)} · ${esc(label(n.status))}</title>${shape}`+
+        `<title>${esc(n.title)} · ${esc(label(n.status))}</title>${shape}`+
         `<text x="${inset}" y="19">${esc(fit(n.title,W-inset*2,13))}</text>`+
-        `<text class="who" x="${inset}" y="35">${esc(fit(n.kind==='ceo'?'CEO · '+label(n.kindName):n.who,W-inset*2,11))}</text></g>`;
+        `<text class="who" x="${inset}" y="35">${esc(fit(n.kind==='ceo'?(n.who==='ceo'?'CEO':label(n.who))+' · '+label(n.kindName):n.who,W-inset*2,11))}</text></g>`;
     });
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="决策流程">`+
       edges.join('')+boxes.join('')+'</svg>';

@@ -56,6 +56,7 @@ Enter a brief and a budget in USD, pick a model platform and paste its API key. 
 | --- | --- |
 | The operations lead plans and assigns one task at a time. | Start with 2–7 agents in automatic mode or 2–3 in lean mode, plus the lead. Lean mode uses standard models only. |
 | Agents flag changes to scope, design, staffing or budget when needed. | Accept a proposal, keep the original direction or write your own. Approve or decline extra staffing and budget requests. |
+| Finance estimates spend and picks models, HR approves routine hires, legal reviews privacy and policy. | Only the exceptions: a plan over budget, a hire over headcount or at senior level, personal data in the brief, a risk legal wants you to accept. |
 | A separate reviewer checks the draft and reviews revisions. | Return it with specific feedback or accept it for download. Check facts before sharing. |
 
 ### Costs and privacy
