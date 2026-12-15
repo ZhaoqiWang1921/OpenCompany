@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="354" viewBox="0 0 520 354" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif">
+  <rect x="1" y="1" width="518" height="352" rx="20" fill="#eff3e9" stroke="#eff3e9"/>
+  <rect x="21" y="23" width="478" height="308" rx="15" fill="#d3e2d5" stroke="#d3e2d5"/>
+  <rect x="21" y="17" width="478" height="308" rx="15" fill="#ffffff" stroke="#d0ddd3"/>
+  <text x="44" y="58" fill="#075c4b" font-size="15" font-weight="700" letter-spacing="1.1">02 / 03    ·    EDITORIAL LEAD</text>
+  <rect x="367" y="48" width="28" height="5" rx="2" fill="#075c4b" stroke="#075c4b"/>
+  <rect x="401" y="48" width="28" height="5" rx="2" fill="#075c4b" stroke="#075c4b"/>
+  <rect x="435" y="48" width="28" height="5" rx="2" fill="#dce6df" stroke="#dce6df"/>
+  <text x="44" y="104" fill="#112f29" font-size="29" font-weight="700" letter-spacing="-0.65">Bring in a bilingual editor?</text>
+  <text x="44" y="143" fill="#50685f" font-size="19" font-weight="400" letter-spacing="0">The team has both drafts. An extra editor</text>
+  <text x="44" y="169" fill="#50685f" font-size="19" font-weight="400" letter-spacing="0">adds a second opening for each platform.</text>
+  <rect x="44" y="195" width="432" height="50" rx="10" fill="#075c4b" stroke="#075c4b"/>
+  <text x="62" y="227" fill="#ffffff" font-size="19" font-weight="700" letter-spacing="0">Add an editor for alternatives</text>
+  <path d="M433 220 h19 m-8 -8 l8 8 -8 8" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke="#dbffa9"/>
+  <rect x="44" y="255" width="432" height="50" rx="10" fill="#ffffff" stroke="#b5c8bc"/>
+  <text x="62" y="287" fill="#075c4b" font-size="19" font-weight="700" letter-spacing="0">Keep the current team</text>
+  <path d="M433 280 h19 m-8 -8 l8 8 -8 8" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke="#075c4b"/>
+</svg>

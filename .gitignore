@@ -8,3 +8,6 @@ __pycache__/
 .env.*
 !.env.example
 .DS_Store
+
+# Local source renders for optimized README assets
+/generated_images/

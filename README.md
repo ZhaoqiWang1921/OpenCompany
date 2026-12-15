@@ -1,61 +1,84 @@
-# OpenCompany
+<h1 align="center"><img src="assets/readme/mark.svg" width="34" alt=""> OpenCompany</h1>
 
-**Give an AI team a goal and a budget. Make the key decisions. Review the result.**
+<p align="center"><strong>Give your AI team a goal and a budget. You make the calls.</strong></p>
 
-[中文使用说明](#第一次体验) · [Milestones](TODO.md) · [MIT](LICENSE)
+<p align="center">
+  English · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-**Local alpha · text only.** OpenCompany plans a small team, routes work for review and asks you to approve changes to the brief, staffing or budget. You can send a draft back with feedback before accepting it.
+<p align="center">
+  <a href="#try-the-demo"><strong>Try the offline demo</strong></a> ·
+  <a href="#quick-start"><strong>Run locally</strong></a> ·
+  <a href="TODO.md">Roadmap</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
 
-### Try two decisions in your browser
+<img src="assets/readme/team.webp" alt="An AI team brings a proposal to the CEO for approval" width="100%">
 
-Download [docs/index.html](docs/index.html) and open the saved file in a browser. If you are on GitHub, use **Download raw file**. Pick a launch angle, then decide whether to add a bilingual editor. Go back to compare the drafts. This English/Chinese preview replays four prewritten examples. No install, account, API key or network access is required for the walkthrough.
+You're the CEO of a small AI team. Give OpenCompany a writing brief and an operations lead assigns the work. While the agents draft and review, you decide when to change direction, add a teammate or approve the final copy.
 
-### Run the local workspace
+**Local alpha** · Text projects · Bilingual demo · Chinese workspace
 
-On macOS or Linux with Python 3.10+, run this from the project directory.
+## Try the demo
+
+We asked OpenCompany to **write its own launch posts for X and Xiaohongshu**. Both drafts are ready. Would you bring in a bilingual editor for a second take?
+
+<p align="center">
+  <img src="assets/readme/decision.svg" width="410" alt="The editorial lead asks whether to add a bilingual editor or keep the current team.">
+  <img src="assets/readme/drafts.svg" width="410" alt="Approving the hire adds a second X opening about OpenCompany writing its own launch posts.">
+</p>
+
+[**Open the demo file**](docs/index.html) on GitHub, select **Download raw file**, then open the saved HTML in your browser. No installation, account, API key or internet connection is needed after download.
+
+Pick a launch angle and decide on the editor. Go back, reverse your hiring decision and compare the drafts. Sign off to download the Markdown. The illustrations above show one of four prewritten outcomes available in English and Chinese.
+
+## Quick start
+
+On macOS or Linux, install Python 3.10+ and run this command from the project folder.
 
 ```sh
 python3 server.py --open
 ```
 
-The local workspace currently uses Chinese labels. Choose **打开离线示例** for the no-cost walkthrough. To try your own goal, use an OpenAI API key and set a USD budget. Paid end-to-end runs are still pending validation. Model spend is estimated. The local workspace stores project text in SQLite and sends live project context to OpenAI. It does not post, pay, run generated code or reuse chat subscriptions.
+On macOS you can also double-click `OpenCompany.command`. The server uses the Python standard library. Keep the terminal open while you work. Press Ctrl+C to stop it.
 
-## 第一次体验
+1. Open the [local workspace](http://127.0.0.1:8741/) and select **打开离线示例** (offline example). This runs the approval workflow with fixed drafts and no model calls. Free-form feedback is recorded only.
+2. Review the result, request changes or sign off. Download the accepted Markdown and an optional English summary of project statistics and estimated cost.
+3. Open **项目记录** (project history) to revisit earlier work.
 
-给 AI 团队一个目标和一笔模型预算。团队分工、起草和审核，你决定关键取舍，验收最终成果。
+## Give the team your own goal
 
-只想试一次决策？下载 [docs/index.html](docs/index.html) 后用浏览器打开，支持中英文，离线预设文稿。以下步骤用于本机完整工作台。
+Enter a brief, an OpenAI API key and a budget in USD. Confirm paid calls to start. Chat subscriptions do not cover API usage. **Paid end-to-end runs are still awaiting validation.**
 
-1. Mac 双击 `OpenCompany.command`，或在项目目录运行 `python3 server.py --open`。需要 macOS 或 Linux 和 Python 3.10+，无第三方运行依赖。保持终端开启，按 Ctrl+C 可以关闭服务。
-2. 在 [本机工作台](http://127.0.0.1:8741/) 选择 **打开离线示例**。试试主打 CEO 体验，批准本地化编辑加入，查看首发文案里新增的备选标题。
-3. 通过验收后，可以下载 Markdown 文稿，也可以单独下载只含统计与费用的英文项目摘要。新建项目后，右上角「项目记录」可以找回旧稿。
+> Write an English X post, a Chinese Xiaohongshu post and a pre-launch checklist for OpenCompany. Focus on how indie developers can review drafts and control model spending. OpenCompany assigns work, requests approval for extra budget and lets me return a draft with comments. Leave out unverified numbers. Save everything as drafts.
 
-离线示例使用固定文案，走实际任务和审批流程，不需要密钥、不调用模型。两次选择会改变文案。自由意见只作记录，离线示例不会理解或改写自定义要求。
+| The team handles | You decide |
+| --- | --- |
+| The operations lead plans and assigns one task at a time. | Start with 2–7 agents in automatic mode or 2–3 in lean mode, plus the lead. Lean mode uses standard models only. |
+| Agents flag changes to scope, design, staffing or budget when needed. | Accept a proposal, keep the original direction or write your own. Approve or decline extra staffing and budget requests. |
+| A separate reviewer checks the draft and reviews revisions. | Return it with specific feedback or accept it for download. Check facts before sharing. |
 
-## 用自己的模型预算执行任务
+### Costs and privacy
 
-填入目标、OpenAI API Key 和预算，再确认付费调用。目标可以这样写：
+- **Budget.** The workspace reserves funds before each model call and estimates cost from returned usage and configured text rates. The provider's bill may differ. Pausing or stopping leaves in-flight calls active. Unconfirmed charges stay reserved. Retrying can incur another charge.
+- **Data.** Keep this single-user server local. Projects and decisions are stored in plaintext SQLite. The API key stays in process memory and must be re-entered after restart. Live briefs, feedback and handoffs go to OpenAI. Keep sensitive information out of those fields.
+- **External actions.** The team produces text. It cannot browse the web, execute generated code, publish, pay or buy ads. Approving an external action only records your decision and leaves the model budget unchanged.
 
-> 为 OpenCompany 写一套面向独立开发者的首发资料。它能按目标安排 AI 团队、控制模型预算、让用户审批重要事项并验收文字稿。请交付一条英文 X 帖子、一篇中文小红书短文和一份发布前检查表。不要捏造用户数、效果或已经上线的功能，不要实际发布。
+## Development
 
-- **自动组队** 由负责人按复杂度安排 2–7 名员工，默认使用常规模型。**精简团队** 初始安排 2–3 名员工，只允许常规模型。两种模式均另有一名运营负责人，单次调度一项任务。
-- **方向与设计** 可以采用提议、保留原案，或输入自己的方案。招聘需要批准。员工只有提出相关申请时才会出现这些选择。
-- **交付** 经过独立审核后，最终稿交给你验收。可以写明要求退回修改，或验收并下载。审核通过不保证事实准确，请自行核对对外内容。
-- **费用** 模型调用前预留，返回后按用量和项目配置的文本费率估算。金额与官方账单可能有差异。暂停和结束不撤回在途请求。未确认的费用保留，手动重试可能再次产生费用。
-- **边界** 仅支持文本。没有联网研究、运行生成代码、真实发布、付款或广告投放能力。外部事项的批准只作记录，不会增加模型预算。
+[Roadmap & contributions](TODO.md) · [Runtime](LIVE_RUNTIME.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 
-服务仅面向本机单用户。不要开放公网。项目内容和记录明文保存在本机 SQLite，模型密钥只保留在运行进程中。重启后继续付费工作需要重输密钥。目标、意见和交接材料将发送给 OpenAI，请勿将密钥或隐私信息写入这些字段。
-
-## 开发与测试
+Run the checks with Python and Node.js 22. They use mock models and a temporary local HTTP port.
 
 ```sh
 ./check.sh
 ```
 
-改动离线样例后先用 `python3 -B build_preview.py` 更新演示文稿。受限环境可运行 `./check.sh --no-listen`，这会明确跳过真实端口测试，保留内存 HTTP 路由验证。
+If local ports are blocked, `./check.sh --no-listen` skips the socket test and retains in-memory HTTP checks. After editing the offline example, rebuild the standalone demo with `python3 -B build_preview.py` before testing.
 
-测试使用替身模型，HTTP 集成测试需要允许本机监听临时端口。前端测试使用 Node.js 22。尚未完成付费模型端到端验收。
+<details>
+<summary>Earlier prototypes</summary>
 
-[运行层](LIVE_RUNTIME.md) · [架构](ARCHITECTURE.md) · [更新日志](CHANGELOG.md)
+The [PokémonGPT demo](http://127.0.0.1:8741/demo) and [company playbook](COMPANY_PLAYBOOK.md) document an earlier scripted workflow. Its hiring page has an optional paid example with separate accounting.
 
-早期 [PokémonGPT 固定演示](http://127.0.0.1:8741/demo) 和 [部门协作手册](COMPANY_PLAYBOOK.md) 保留供参考，与主工作台分开。旧招聘页可显式启用独立的付费示例，不纳入工作台账本。
+</details>
