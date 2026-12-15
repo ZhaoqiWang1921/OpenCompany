@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from company_runtime import Company
-from server import HOST, Handler
+from opencompany.runtime import Company
+from opencompany.server import HOST, Handler
 
 
 class RouteTest(unittest.TestCase):
@@ -36,8 +36,8 @@ class RouteTest(unittest.TestCase):
         return json.loads(body) if path.startswith("/api/") else body
 
     def test_sample_from_home_to_history(self):
-        self.assertIn(b"/live.js", self.request("/"))
-        self.assertIn(b"OFFLINE DEMO", self.request("/demo"))
+        self.assertIn(b"/app.js", self.request("/"))
+        self.request("/demo", expected=404)
         self.request("/api/company/sample", {}, origin="https://untrusted.example", expected=403)
         self.request("/api/company/sample", {"key": "unneeded"}, expected=400)
         self.request("/api/company/sample", {})

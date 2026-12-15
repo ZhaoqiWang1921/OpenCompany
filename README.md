@@ -37,7 +37,7 @@ Pick a launch angle and decide on the editor. Go back, reverse your hiring decis
 On macOS or Linux, install Python 3.10+ and run this command from the project folder.
 
 ```sh
-python3 server.py --open
+python3 -m opencompany --open
 ```
 
 On macOS you can also double-click `OpenCompany.command`. The server uses the Python standard library. Keep the terminal open while you work. Press Ctrl+C to stop it.
@@ -66,7 +66,7 @@ Enter a brief, an OpenAI API key and a budget in USD. Confirm paid calls to star
 
 ## Development
 
-[Roadmap & contributions](TODO.md) · [Runtime](LIVE_RUNTIME.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
+[Roadmap & contributions](TODO.md) · [Runtime](docs/RUNTIME.md) · [Changelog](CHANGELOG.md)
 
 Run the checks with Python and Node.js 22. They use mock models and a temporary local HTTP port.
 
@@ -74,11 +74,4 @@ Run the checks with Python and Node.js 22. They use mock models and a temporary 
 ./check.sh
 ```
 
-If local ports are blocked, `./check.sh --no-listen` skips the socket test and retains in-memory HTTP checks. After editing the offline example, rebuild the standalone demo with `python3 -B build_preview.py` before testing.
-
-<details>
-<summary>Earlier prototypes</summary>
-
-The [PokémonGPT demo](http://127.0.0.1:8741/demo) and [company playbook](COMPANY_PLAYBOOK.md) document an earlier scripted workflow. Its hiring page has an optional paid example with separate accounting.
-
-</details>
+If local ports are blocked, `./check.sh --no-listen` skips the socket test and retains in-memory HTTP checks. After editing the offline example, rebuild the standalone demo with `python3 -B -m opencompany.preview` before testing.

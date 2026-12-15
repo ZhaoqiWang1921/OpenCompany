@@ -9,9 +9,9 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from http.server import ThreadingHTTPServer
 
-import server
-from company_provider import OpenAI, NoGeneration, TIERS, cost
-from company_runtime import Company, parse_plan, money
+from opencompany import server
+from opencompany.provider import OpenAI, NoGeneration, TIERS, cost
+from opencompany.runtime import Company, parse_plan, money
 
 
 TEST_KEY = "not-a-real-test-key"
@@ -203,9 +203,7 @@ class RunTest(unittest.TestCase):
                         post("start", data, "https://untrusted.example")
                     self.assertEqual(e.exception.code, 403)
                     with urlopen(url, timeout=5) as r:
-                        self.assertIn(b"/live.js", r.read())
-                    with urlopen(url + "/demo", timeout=5) as r:
-                        self.assertIn(b"OFFLINE DEMO", r.read())
+                        self.assertIn(b"/app.js", r.read())
                     self.assertTrue(post("start", data)["ok"])
                     with c.cv:
                         self.assertTrue(c.cv.wait_for(lambda: c.state["run"]["status"] == "waiting", 5))

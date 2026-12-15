@@ -1,7 +1,7 @@
 """Validation and model contracts for a single project."""
 import re
 from datetime import datetime, timezone
-from company_provider import TIERS, cost
+from .provider import TIERS, cost
 
 DEPARTMENTS = ("product", "engineering", "design", "qa", "data", "legal",
                "finance", "marketing", "hr", "ops")

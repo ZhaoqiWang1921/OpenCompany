@@ -1,4 +1,4 @@
 #!/bin/zsh
 set -eu
 cd "${0:A:h}"
-exec python3 -B server.py --open
+exec python3 -B -m opencompany --open

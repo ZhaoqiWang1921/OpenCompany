@@ -7,12 +7,12 @@ case "${1-}" in
   --no-listen) export OPENCOMPANY_TEST_NO_LISTEN=1 ;;
   *) echo 'Usage: ./check.sh [--no-listen]' >&2; exit 2 ;;
 esac
-python3 -B -m unittest -v
-python3 -B build_preview.py --check
+python3 -B -m unittest discover -s tests -v
+python3 -B -m opencompany.preview --check
 # Use the same Node major as CI when a local NVM install is available.
 node_bin=node
 for candidate in "${NVM_DIR:-$HOME/.nvm}"/versions/node/v22.*/bin/node; do
   if [ -x "$candidate" ]; then node_bin=$candidate; break; fi
 done
 "$node_bin" --version
-for test_file in test_*.cjs; do "$node_bin" "$test_file"; done
+for test_file in tests/test_*.cjs; do "$node_bin" "$test_file"; done

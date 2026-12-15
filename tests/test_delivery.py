@@ -5,9 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
-from company_runtime import Company
-from test_company_runtime import GOAL, TEST_KEY, plan
-from workflow import parse_plan
+from opencompany.runtime import Company
+from test_runtime import GOAL, TEST_KEY, plan
+from opencompany.workflow import parse_plan
 
 
 class DeliveryTest(unittest.TestCase):

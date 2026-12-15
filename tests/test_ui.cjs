@@ -5,8 +5,7 @@ const el=id=>els[id]??=e();
 const state={run:{goal:'卡价',status:'needs_key',budget:250000,spent:200,held:100},agents:[{id:'pm',name:'阿林',tier:'standard',department:'产品'}],tasks:[],inbox:[{id:'i',kind:'external_spend',title:'广告',detail:'建议',status:'pending',amount:300000}],artifacts:[],events:[],ledger:[]};
 const calls=[];
 const ctx=vm.createContext({document:{getElementById:el,createElement:e},setInterval(){},fetch:async(url,opt)=>{calls.push([url,opt]);return {ok:true,json:async()=>state}}});
-vm.runInContext(fs.readFileSync('company-flow.js','utf8'),ctx);
-vm.runInContext(fs.readFileSync('live.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('opencompany/web/app.js','utf8'),ctx);
 setImmediate(async()=>{
  assert.equal(el('run-goal').textContent,'卡价 · 需要 API Key');
  assert.equal(el('resume').hidden,false);

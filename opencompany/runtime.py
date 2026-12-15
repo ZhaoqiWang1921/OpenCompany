@@ -7,13 +7,11 @@ import threading
 from contextlib import closing
 from uuid import uuid4
 
-from company_provider import OpenAI, TIERS, cost, usage_count, NoGeneration
-from pipeline import Job, ready_jobs
-
-from workflow import (INSTRUCTIONS, PLAN, WORK, DECISIONS, MAX_TASKS, MAX_INBOX,
+from .provider import OpenAI, TIERS, cost, usage_count, NoGeneration
+from .workflow import (INSTRUCTIONS, PLAN, WORK, DECISIONS, MAX_TASKS, MAX_INBOX,
                       timestamp, label, api_key, money, agent, task, parse_plan,
                       attach_reviews, reserve_for, check_text)
-from sample import SAMPLE_GOAL, sample_response
+from .sample import SAMPLE_GOAL, sample_response
 
 TERMINAL = ("failed", "completed", "stopped")
 
@@ -277,8 +275,6 @@ class Company:
                 raise ValueError("已达到项目任务上限")
             instruction = instruction or detail
             data = dict(instruction=instruction)
-        if kind in ("publish", "external_spend"):
-            detail += "（此版本只记录决策，不会发布或付款。）"
         item = self.inbox(kind, title, detail, source["id"], **data)
         if kind in ("direction", "design") and instruction:
             branch = self.add_task("落实：" + title[:100], source["agent"], instruction,
@@ -353,14 +349,12 @@ class Company:
         done = {t["id"] for t in tasks if t["status"] == "done"}
         pending = {i["blocking_task"] for i in self.state["inbox"]
                    if i["status"] == "pending" and i.get("blocking_task")}
-        ready = ready_jobs([Job(t["id"], t["agent"], t["instruction"], tuple(t["deps"]))
-                            for t in tasks if t["status"] == "queued"], done)
+        ready = [t for t in tasks if t["status"] == "queued" and done.issuperset(t["deps"])]
         gates = {i["source"] for i in self.state["inbox"]
                  if i["status"] == "pending" and i["kind"] in ("direction", "design")}
-        for job in ready:
-            if job.id in pending or gates.intersection(job.after):
+        for t in ready:
+            if t["id"] in pending or gates.intersection(t["deps"]):
                 continue
-            t = self.find(job.id)
             if t.get("final") and not self.ready_to_assemble(t):
                 continue
             a = next(a for a in self.state["agents"] if a["id"] == t["agent"])
@@ -438,17 +432,14 @@ class Company:
         if not work:
             return False
         t, a, tier, entry, context, provider = work
-        response = None
         uncertain = False
         try:
-            response = provider(tier, INSTRUCTIONS + "\n" + (PLAN if t["id"] == "plan" else WORK),
-                                context)
-            value, i, o = response
+            value, i, o = provider(tier, INSTRUCTIONS + "\n" + (PLAN if t["id"] == "plan" else WORK),
+                                   context)
             usage_count(i)
             usage_count(o)
         except NoGeneration:
-            response = (None, 0, 0)
-            value, i, o = response
+            value, i, o = None, 0, 0
         except Exception:
             uncertain = True
         with self.cv:

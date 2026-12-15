@@ -37,7 +37,7 @@
 需要 macOS 或 Linux 和 Python 3.10+。在项目目录运行以下命令即可启动，无需安装第三方依赖。
 
 ```sh
-python3 server.py --open
+python3 -m opencompany --open
 ```
 
 Mac 用户也可以双击 `OpenCompany.command`。使用期间保持终端开启，按 Ctrl+C 关闭服务。
@@ -66,7 +66,7 @@ Mac 用户也可以双击 `OpenCompany.command`。使用期间保持终端开启
 
 ## 开发与测试
 
-[开发路线与贡献](TODO.md) · [运行层](LIVE_RUNTIME.md) · [架构](ARCHITECTURE.md) · [更新日志](CHANGELOG.md)
+[开发路线与贡献](TODO.md) · [运行层](docs/RUNTIME.md) · [更新日志](CHANGELOG.md)
 
 测试使用 Python、Node.js 22 和替身模型，HTTP 集成测试需要监听本机临时端口。
 
@@ -74,11 +74,4 @@ Mac 用户也可以双击 `OpenCompany.command`。使用期间保持终端开启
 ./check.sh
 ```
 
-受限环境可运行 `./check.sh --no-listen` 跳过真实端口测试，保留内存 HTTP 验证。修改离线示例后，先执行 `python3 -B build_preview.py` 重新生成静态演示，再运行测试。
-
-<details>
-<summary>早期原型</summary>
-
-[PokémonGPT 固定演示](http://127.0.0.1:8741/demo) 和[部门协作手册](COMPANY_PLAYBOOK.md) 保留供参考，与主工作台分开。旧招聘页可显式启用独立的付费示例，不纳入工作台账本。
-
-</details>
+受限环境可运行 `./check.sh --no-listen` 跳过真实端口测试，保留内存 HTTP 验证。修改离线示例后，先执行 `python3 -B -m opencompany.preview` 重新生成静态演示，再运行测试。

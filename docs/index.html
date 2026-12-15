@@ -19,7 +19,7 @@ a,button{color:var(--green);font:inherit;font-size:14px;font-weight:650;cursor:p
 button{border-radius:10px;padding:10px 15px;border:1px solid #b5c8bc;background:transparent}
 button:hover,button:focus-visible{background:#e1ede4}button:focus-visible,a:focus-visible{outline:3px solid #91ba68;outline-offset:3px}
 #lang{padding:6px 12px}.intro{margin:36px 0 26px}h1{font-size:clamp(29px,4.5vw,49px);letter-spacing:-.04em;line-height:1.15;margin:9px 0 12px}
-small,.kicker{font-size:12px;color:var(--green);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+small{font-size:12px;color:var(--green);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
 p,footer{color:var(--muted)}.grid{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--line);border-radius:22px;background:white;overflow:hidden;box-shadow:0 12px 42px #20352908}
 section,aside{min-width:0;padding:clamp(22px,3.4vw,38px)}aside{background:#e2eee5;display:flex;flex-direction:column;gap:15px}
 h2{font-size:clamp(22px,2.6vw,29px);letter-spacing:-.02em;line-height:1.25;margin:18px 0 10px}
@@ -40,7 +40,7 @@ footer{padding:22px 0;font-size:13px}footer a{white-space:nowrap}
 <body>
 <header><div class="brand"><span class="logo" aria-hidden="true"></span>OpenCompany</div><button id="lang">中文</button></header>
 <main>
-  <div class="intro"><div class="kicker" id="tag"></div><h1 id="headline"></h1><p id="brief"></p></div>
+  <div class="intro"><h1 id="headline"></h1><p id="brief"></p></div>
   <div class="grid">
     <section aria-live="polite">
       <div class="row"><small id="step"></small><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></div>
@@ -112,7 +112,7 @@ function draw(focus=false) {
      t('Download Markdown','下载 Markdown 文稿'),t('Try another path','试试另一种选择')]
   ][step];
   const text={
-    lang:zh?'English':'中文',tag:t('Interactive sample  /  No API key','交互示例  /  无需密钥'),
+    lang:zh?'English':'中文',
     headline:t('Give your AI team its first brief.','给你的 AI 团队第一项任务。'),
     brief:t('You’re the CEO. Your team is writing OpenCompany’s launch posts for X and Xiaohongshu.','你是 CEO。团队要给 OpenCompany 写一条 X 帖子和一篇小红书短文。'),
     step:(step===3?'✓':('0'+(step+1)+' / 03'))+'   ·   '+screen[0],

@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from company_runtime import Company
+from .runtime import Company
 
-PAGE = Path(__file__).parent / "docs" / "index.html"
+PAGE = Path(__file__).parent.parent / "docs" / "index.html"
 BEGIN = "/* sample:start */"
 END = "/* sample:end */"
 
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     updated = build(original)
     if parser.parse_args().check:
         if updated != original:
-            raise SystemExit("Stale demo. Run python3 -B build_preview.py")
+            raise SystemExit("Stale demo. Run python3 -B -m opencompany.preview")
     else:
         PAGE.write_text(updated, encoding="utf8")
     print("Verified 4 offline decision paths")

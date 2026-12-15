@@ -4,54 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenCompany · CEO 工作台</title>
-<link rel="stylesheet" href="/live.css">
-<script defer src="/company-flow.js"></script>
-<script defer src="/live.js"></script>
+<link rel="stylesheet" href="/app.css">
+<script defer src="/app.js"></script>
 </head>
 <body>
 <header><nav>
   <strong class="brand"><span class="logo" aria-hidden="true"></span>OpenCompany</strong>
-  <div class="nav-actions"><span class="local">本机工作区</span>
-    <button id="history-toggle" aria-expanded="false">项目记录</button>
-  </div>
+  <button id="history-toggle" aria-expanded="false">项目记录</button>
 </nav></header>
 <main>
   <section id="history" class="paper" hidden>
-    <h2>项目记录</h2><p class="muted">保存在这台电脑上，可查看历史成果。</p>
+    <h2>项目记录</h2>
     <div id="runs"></div>
     <button id="back">返回当前工作台</button>
   </section>
   <div id="feedback" role="status"></div>
   <div id="launch" hidden>
-    <div class="intro">
-      <div class="eyebrow">CEO 工作台</div>
-      <h1>今天，团队要完成什么？</h1>
-      <p>你定目标和预算，团队分工、起草和审核。关键选择交给你。</p>
-    </div>
+    <div class="intro"><h1>今天，团队要完成什么？</h1></div>
     <div class="grid">
       <form id="start" class="paper">
         <label for="goal">项目目标</label>
         <textarea id="goal" rows="5" placeholder="例如，为社区读书会写一篇招募帖和一份 60 分钟的主持流程，面向首次参加的读者。" required maxlength="4000"></textarea>
         <div class="fields">
-          <label>团队配置<select id="staffing"><option value="auto">自动 · 按任务组队</option><option value="lean">精简 · 仅常规模型</option></select></label>
-          <label>模型预算上限（美元）<input id="budget" type="text" inputmode="decimal" value="0.25" required></label>
+          <label>团队配置<select id="staffing"><option value="auto">自动 · 2–7 人</option><option value="lean">精简 · 2–3 人，仅常规模型</option></select></label>
+          <label>预算上限（美元）<input id="budget" type="text" inputmode="decimal" value="0.25" required></label>
         </div>
-        <p class="hint" id="resource-note">负责人按目标安排 2–7 名员工，超出预算前会先请示。</p>
         <label>OpenAI API Key<input id="key" type="password" required autocomplete="off" spellcheck="false" placeholder="sk-…"></label>
-        <p class="hint">密钥仅用于本次运行。目标与材料会发送给 OpenAI，请勿填写隐私信息。</p>
+        <p class="hint">密钥不保存。目标与材料会发送给 OpenAI。</p>
         <button type="submit" class="primary">启动项目 <span>→</span></button>
       </form>
       <aside class="example">
-        <div class="eyebrow">免费体验 · 无需密钥</div>
         <h2>让团队为自己写首发文案</h2>
-        <p>试着做两次决定，看看最后拿到的 X 和小红书文案有什么变化。</p>
         <div class="preview">
-          <div class="person"><b>产</b>产品负责人 <small>申请决策</small></div>
+          <div class="person"><b>产</b>产品负责人</div>
           <strong>首发主打「当 CEO」的体验吗？</strong>
-          <p>从一次招聘决策讲起，或者突出节省时间。</p>
         </div>
         <button id="sample">打开离线示例 <span>→</span></button>
-        <p class="hint">固定素材，零费用。不会调用模型或发帖。</p>
+        <p class="hint">固定素材，不调用模型，不产生费用。</p>
       </aside>
     </div>
   </div>
@@ -84,7 +73,7 @@
       </aside>
     </div>
   </div>
-  <footer>当前支持文本交付。发布与外部支出仅记录决定，不会实际执行。</footer>
+  <footer>仅交付文本。发布与外部支出只记录决定，不会执行。</footer>
 </main>
 </body>
 </html>

@@ -48,7 +48,7 @@ A1–A5 通过即可发 **interactive preview** 帖并附公开链接。若 GitH
 
 ## 可直接交给 Claude 的任务
 
-> 请在 OpenCompany 仓库中完成 A1 和 B1。先读 README.md、TODO.md 和 LIVE_RUNTIME.md，检查 git status，保留现有改动。仅新增 qa/ 目录下的验收脚本、测试记录模板和说明。不要改根目录运行代码、文档、docs/index.html 或 CI。发现问题请给出复现步骤和最小修改建议，交由 Codex 合并修复。不要调用付费 API、部署、推送或对外发消息。
+> 请在 OpenCompany 仓库中完成 A1 和 B1。先读 README.md、TODO.md 和 docs/RUNTIME.md，检查 git status，保留现有改动。仅新增 qa/ 目录下的验收脚本、测试记录模板和说明。不要改 opencompany/ 运行代码、文档、docs/index.html 或 CI。发现问题请给出复现步骤和最小修改建议，交由 Codex 合并修复。不要调用付费 API、部署、推送或对外发消息。
 >
 > A1：用全新临时数据库，在可监听本机端口的环境运行 ./check.sh，验证从 README 启动。浏览器分别用 390×844 和 1440×900 验收静态预览与本机工作台。检查方向和招聘四种组合、语言切换、返回重选、Markdown 下载。仅静态预览支持切换语言。工作台另测 CEO 退回、重启恢复、只读历史、英文摘要不泄露原文。记录每项 pass/fail/blocked，禁止将模拟测试写成实机通过。
 >

@@ -68,7 +68,7 @@ function projectSummary(s) {
 function summaryView(s) {
   const d=elem('details','','lineitem');
   const text=projectSummary(s);
-  d.append(elem('summary','项目摘要 · 英文'),elem('p','仅包含统计和费用，不含目标、姓名、意见或正文。下载前请核对。'),
+  d.append(elem('summary','项目摘要 · 英文'),elem('p','仅含统计和费用，不含正文。'),
            elem('pre',text),button('下载摘要',()=>downloadMarkdown(text,'OpenCompany-summary.md')));
   return d;
 }
@@ -120,6 +120,16 @@ function decision(i,s) {
   else n.append(actions,comment);
   return n;
 }
+// Server state decides everything. This only projects what each agent is doing.
+function liveOffice(s) {
+  const active=new Map(s.tasks.filter(t=>t.status==='running').map(t=>[t.agent,t]));
+  const waiting=new Set(s.inbox.filter(i=>i.status==='pending')
+    .map(i=>s.tasks.find(t=>t.id===i.source)?.agent).filter(Boolean));
+  return s.agents.map(a=>{
+    const t=active.get(a.id);
+    return {...a, activity:t?(t.review?'review':'working'):waiting.has(a.id)?'approval':'idle', assignment:t?.title};
+  });
+}
 function render(s) {
   const r=s.run, key=JSON.stringify([s,archive,creating]);
   if(key===snapshot)return;
@@ -132,9 +142,9 @@ function render(s) {
   const sample=r.mode==='sample', active=!archive&&!closed(r)&&!r.stopping;
   const retry=!archive && r.status==='failed' && !r.halted &&
     s.tasks.some(t=>t.retryable) && s.tasks.every(t=>t.status!=='failed'||t.retryable);
-  $('mode').textContent=(archive?'历史项目 · 只读 / ':'')+(sample?'离线示例 · 无模型调用 · 意见仅作记录':'CEO 工作台 · '+(r.staffing==='lean'?'精简团队':'自动组队'));
+  $('mode').textContent=(archive?'只读 · ':'')+(sample?'离线示例 · 意见仅作记录':r.staffing==='lean'?'精简团队':'自动组队');
   $('run-goal').textContent=r.goal+' · '+(r.stopping?'等待结算':label(r.status));
-  $('totals').textContent=sample?'固定素材 · 不产生费用':'预算 '+usd(r.budget)+'　估算已用 '+usd(r.spent)+'　预留 '+usd(r.held)+'　可用 '+usd(r.budget-r.spent-r.held);
+  $('totals').textContent=sample?'':'预算 '+usd(r.budget)+'　估算已用 '+usd(r.spent)+'　预留 '+usd(r.held)+'　可用 '+usd(r.budget-r.spent-r.held);
   $('pause').hidden=!active||r.status!=='running';
   $('resume').hidden=!active||!['paused','needs_key'].includes(r.status);
   $('resume-label').hidden=sample||($('resume').hidden&&!retry);
@@ -160,12 +170,12 @@ function render(s) {
     $('inbox').token=token;
   }
   $('staff-title').textContent='团队 · '+s.agents.length+' 人';
-  list('agents',CompanyFlow.liveOffice(s),a=>{
+  list('agents',liveOffice(s),a=>{
     const person=elem('div','','person');
     const details=elem('div',a.name);
     const spent=s.ledger.filter(l=>l.status==='settled'&&s.tasks.find(t=>t.id===l.task)?.agent===a.id)
       .reduce((total,l)=>total+l.cost,0);
-    details.append(elem('small',sample?'离线示例':(a.model||label(a.tier))+' · '+usd(spent)));
+    if(!sample)details.append(elem('small',(a.model||label(a.tier))+' · '+usd(spent)));
     person.append(elem('b',a.name.slice(0,1)),details,elem('small',a.assignment||label(a.activity),a.activity==='idle'?'':'active'));
     return person;
   },'正在组队');
@@ -211,9 +221,6 @@ $('start').onsubmit=e=>{
   if(!confirm('将调用 OpenAI，模型预算上限 $'+fields.budget+'。确定启动？'))return;
   $('key').value='';
   action('/start',fields);
-};
-$('staffing').onchange=()=>{
-  $('resource-note').textContent=$('staffing').value==='lean'?'负责人安排 2–3 名员工，只使用常规模型。':'负责人按目标安排 2–7 名员工，超出预算前会先请示。';
 };
 $('sample').onclick=()=>{$('key').value='';action('/sample',{});};
 $('pause').onclick=()=>action('/control',{action:'pause'});

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
 const states = JSON.parse(execFileSync('python3',['-B','-c',`
-from company_runtime import Company
+from opencompany.runtime import Company
 from tempfile import TemporaryDirectory
 import json
 with TemporaryDirectory() as root:
@@ -19,7 +19,7 @@ with TemporaryDirectory() as root:
             company.decide(states[-1]['inbox'][-1]['id'], choice, '改标题' if not choice else '')
     print(json.dumps(states,ensure_ascii=False))
 `],{encoding:'utf8'}));
-const html=fs.readFileSync('live.html','utf8');
+const html=fs.readFileSync('opencompany/web/index.html','utf8');
 class Element {
   constructor(tag){this.tag=tag;this.children=[];this.value=''}
   append(...n){this.children.push(...n)}
@@ -51,7 +51,7 @@ const ctx=vm.createContext({
     return {ok:true,json:async()=>states[step]};
   }
 });
-for(const file of ['company-flow.js','live.js'])vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+vm.runInContext(fs.readFileSync('opencompany/web/app.js','utf8'),ctx);
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
   await flush();
