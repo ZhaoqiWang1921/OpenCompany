@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>像素办公室 · 100 Agents Inc.</title>
+<link rel="stylesheet" href="office.css">
+<header class="top"><div class="topbar"><span class="brand">100 AGENTS INC. / 我的 AI 公司</span><span class="live">● OFFLINE DEMO</span> <a href="http://127.0.0.1:8741/">打开真实运行页（需先启动本地服务）</a></div></header>
+<main>
+<section class="hero"><span class="tag">总部 · OFFICE 01</span><h1>老板，欢迎上班。</h1><p>PokémonGPT 正在做价格历史功能。点一间办公室，看看这件事走到哪一步了。</p></section>
+<div class="layout">
+<div>
+<div class="map" role="group" aria-label="十部门办公室地图">
+ <div class="zone" id="north"></div>
+ <div class="corridor"><span id="headcount"></span><button id="board">CEO 决策台</button><span>公司走廊 ⇄</span></div>
+ <div class="zone" id="south"></div>
+</div>
+<p class="legend">每个像素小人代表一个岗位。蓝：待审核　黄：有事项　绿：已签字。演练不访问线上数据。</p>
+</div>
+<aside id="inspector" class="panel" aria-label="当前办公室详情"></aside>
+</div>
+</main>
+<script src="company-flow.js"></script><script src="office-rooms.js"></script><script src="office.js"></script>
+</html>

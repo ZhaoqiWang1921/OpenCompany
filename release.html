@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>发布日｜100 Agents Inc.</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#173129;background:#f2f5ed}*{box-sizing:border-box}body{margin:0}header{border-bottom:1px solid #d6dfd4}.bar,main{max-width:1120px;margin:auto;padding:16px 24px}.bar{display:flex;justify-content:space-between;gap:12px;align-items:center}.brand{font-weight:800}.brand i{color:#247452}main{padding-bottom:60px}h1{font-size:clamp(2.3rem,8vw,4.2rem);line-height:1;letter-spacing:-.06em;margin:14px 0}h2{font-size:1.25rem;margin:0 0 8px}p{margin:.5em 0 1em}small,.muted{color:#496558}a{color:#13583b}.dash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}.panel{border:1px solid #d6dfd4;border-radius:18px;background:white;padding:16px;margin-bottom:16px}.chips{display:grid;grid-template-columns:1fr 1fr;gap:9px}.chip{border:1px solid #d7e2d8;border-radius:12px;background:#f6f9f6;padding:10px}.state{display:block;font-weight:700}.revise{color:#982e1e}.pass{color:#166644}.pending{color:#62581e}button{font:inherit;cursor:pointer;border-radius:9px;padding:7px 11px;border:1px solid #91a89b;background:white;color:#173129;margin-top:6px}button:hover{background:#e3eee4}button.primary{background:#145336;color:white;border-color:#145336}button.primary:hover{background:#206c49}button:focus-visible,a:focus-visible{outline:3px solid #d18d14;outline-offset:3px}.tape{padding:0 0 0 1.2em;margin:0}.tape li{padding:0 0 8px}.tape b{display:block}.label{display:inline-block;border-radius:8px;background:#dff0e8;padding:3px 9px}.ceo{border-color:#a1b5a9;background:#e9f2e9}.actions{display:flex;gap:8px;flex-wrap:wrap}.progress{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ep{letter-spacing:.08em;color:#435e51}.quiet{font-size:13px}.warn{background:#fff3d1;color:#553f0e;border-color:#ead39a}@media(max-width:720px){.dash{grid-template-columns:1fr}.bar,main{padding:12px}.bar{font-size:.9em}.chips{gap:7px}.panel{padding:12px}}
+</style>
+<header><div class="bar"><div class="brand">100 Agents <i>Inc.</i> <span class="muted">/ 我的 AI 公司</span></div><a href="./index.html">回办公室</a></div></header>
+<main>
+<small class="ep">第 02 集／发布日</small><h1>谁拦住了上线？</h1>
+<p>PokémonGPT 的新价格图表做好了，但两个部门说「先别发」。<br>先决定这次做多大，再看谁拦住了什么。最后由你决定是否上线。</p>
+<div class="panel progress"><b id="owner"></b><span id="counter" class="label"></span><small>离线演练 · 不联网、不发布</small></div>
+<div class="dash"><section>
+<div class="panel ceo" id="scope"><h2>临时加需求，肯延期吗？</h2><div id="scopeBrief"></div><div id="scopeActions" class="actions"></div></div>
+<div class="panel" id="reviewsPanel"><h2>发布审核台</h2><p class="muted quiet">按任意顺序看部门审核。退回的材料由对应团队修订，其他签字不受影响。</p><div class="chips" id="reviews"></div><div class="actions"><button id="next">看公司处理下一步 →</button></div></div>
+<div class="panel ceo" id="ceo"><h2>CEO 签字台</h2><div id="decision" role="status"></div><div class="actions" id="ceoActions"></div></div>
+</section><section><div class="panel"><h2>今日交接</h2><ol class="tape" id="tape" reversed aria-live="polite"></ol></div>
+<div class="panel"><h2>发布档案</h2><p class="muted quiet">可随时下载，包含材料版本、签字和每次退件。</p><button id="download">下载 Markdown ↓</button> <button id="restart">重演本集</button></div></section></div>
+</main>
+<script src="company-flow.js"></script>
+<script>
+const f=CompanyFlow, $=id=>document.getElementById(id), staff=new URLSearchParams(location.search).get('staff')==='99'?99:100;
+let state=f.start(staff);
+const node=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
+const actionBtn=(label,act,cls)=>{const n=node('button',label,cls);n.onclick=()=>advance(act);return n;};
+const names={pending:'待审核',revise:'退回修改',pass:'已签字'};
+function advance(a){state=f.apply(state,a);render();}
+function render(){
+ const actions=f.actions(state);
+ $('reviewsPanel').hidden=state.phase==='scope';
+ $('scopeActions').replaceChildren();
+ $('scopeBrief').replaceChildren();
+ if(state.phase==='scope'){
+   $('scopeBrief').append(node('p','运营想在一张图上比较两种印刷版本。工程和财务算完：基础版占满本周 4 点，再加对比需要 3 点。',''),
+     node('p','牵头：'+state.owner+' · 拍板：你（CEO） · 征询：工程、财务 · 决定后通知执行部门。','muted quiet'),
+     node('p','砍范围不等于砍审核。无论选哪个方案，四项签字都不能少。','muted quiet'));
+   for(const [k,v] of Object.entries(f.options)) $('scopeActions').append(actionBtn(v.label,'scope:'+k,k==='core'?'primary':''));
+ }else{
+   const d=state.decision;
+   $('scopeBrief').append(node('b',d.label),node('p',d.rationale,'muted quiet'));
+ }
+ $('owner').textContent='产品负责人：'+state.owner;
+ $('counter').textContent=Object.keys(f.specs).filter(k=>f.result(state,k)==='pass').length+'/4 签字';
+ $('reviews').replaceChildren(...Object.entries(f.specs).map(([k,spec])=>{
+   const status=f.result(state,k), chip=node('div','','chip');
+   chip.append(node('b',spec.who),node('span',names[status],'state '+status),node('small',spec.file+' v'+state.artifacts[k]+' · '+spec.owner+'负责'));
+   if(actions.includes('review:'+k)){chip.append(document.createElement('br'),actionBtn(state.artifacts[k]>1?'查看复审':'查看审核','review:'+k));}
+   if(actions.includes('fix:'+k)){chip.append(node('div',spec.fail,'quiet revise'),actionBtn('交回'+spec.owner+'修订','fix:'+k));}
+   return chip;
+ }));
+ const next=actions.find(a=>a.startsWith('review:'))||actions.find(a=>a.startsWith('fix:'));
+ $('next').hidden=!next;$('next').onclick=next?()=>advance(next):null;
+ $('ceoActions').replaceChildren();
+ if(state.phase==='shipped')$('decision').textContent='已批准模拟发布。只有本地发布档案，没有真的上线。';
+ else if(state.phase==='paused'){
+   $('decision').textContent='你叫停了发布。材料和签字已保留。';
+   $('ceoActions').append(actionBtn('恢复待发布','resume'));
+ }else if(f.ready(state)){
+   $('decision').textContent='四项签字齐全，现在才需要你拍板。';
+   $('ceoActions').append(actionBtn('批准模拟发布','approve','primary'),actionBtn('暂缓','pause','warn'));
+ }else $('decision').textContent=state.phase==='scope'?'先决定范围。发布签字是后面的另一件事。':'还轮不到你签字。对应部门会自行修订退件。';
+ $('tape').replaceChildren(...[...state.timeline].reverse().map(e=>{
+   const li=node('li','');li.append(node('b',e.who),document.createTextNode(e.text));return li;
+ }));
+}
+$('download').onclick=()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([f.markdown(state)],{type:'text/markdown'}));a.href=u;a.download='pokemongpt-release.md';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$('restart').onclick=()=>{state=f.start(staff);render();};
+render();
+</script>
+</html>

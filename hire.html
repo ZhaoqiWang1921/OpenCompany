@@ -1,0 +1,103 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 Agents Inc. • CEO 办公室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#192e28;font:15px/1.55 system-ui,sans-serif}
+main,header{max-width:1160px;margin:auto;padding:22px 26px}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #d5d7cf}header b{font:bold 23px monospace;letter-spacing:-1px}i{font-style:normal;color:#a1eb80;background:#153f34;padding:2px 6px;border-radius:6px}
+small,label,summary{font-size:13px;color:#51645c}button,select{cursor:pointer;color:inherit;font:inherit;background:white;border:1px solid #bcc9c1;padding:11px 15px;border-radius:11px}button:hover,select:hover{border-color:#1c7556}button:disabled{opacity:.5;cursor:wait}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-1.6px;margin:0}h2{font-size:23px;line-height:1.35;margin:12px 0}p{margin:10px 0}section{display:grid;grid-template-columns:1.22fr 1fr;gap:20px;margin-top:24px}
+article,aside{background:#fff;border-radius:22px;padding:24px;border:1px solid #dee0d9}
+article{background:#123a31;color:white;border:none}article small{color:#b6d8c9}strong{color:#b4ff92;font-size:34px;font-weight:650}
+#floor{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin:14px 0}
+.seat{padding:3px;min-width:0;border:1px solid transparent;background:#21483e;border-radius:8px;display:grid;place-items:center;aspect-ratio:1}
+.seat:hover,.seat:focus{border-color:#eafaff}.active{background:#42725b;border-color:#aeff8d;animation:pulse 1.7s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 12px #b2ff8355}}
+svg{width:100%;display:block;image-rendering:pixelated}.open{border:1px dashed #a9ff85;color:#b1ff94;font-size:20px}
+#detail{color:#c4f2d6;min-height:25px}#chat{margin-top:18px}#chat p{border-top:1px solid #e7ebe4;padding-top:10px;font-size:14px}#chat b{margin-right:8px}
+.tag{font:700 12px monospace;letter-spacing:1px;background:#ffedcb;color:#87501d;padding:6px 10px;border-radius:6px;display:inline-block}
+.options{display:grid;gap:12px;margin:18px 0}select{width:100%;display:block;margin-top:5px}#bill{background:#f2f6ee;border-radius:12px;padding:14px;margin-bottom:14px}
+.go{background:#b2f58b;border-color:#9ddb7c;font-weight:700;flex:1}.box{background:white;border-radius:18px;padding:20px 24px;margin-top:16px;border:1px solid #dee0d9}
+pre{white-space:pre-wrap;font:inherit;max-height:440px;overflow:auto;overflow-wrap:anywhere}#mode{font-size:13px}#mode:empty{display:none}
+@media(max-width:780px){section{grid-template-columns:1fr;gap:12px;margin-top:12px}main,header{padding:15px}article,aside,.box{padding:15px}#floor{gap:4px}.seat{border-radius:5px;padding:1px}header b{font-size:19px}h1{font-size:28px}.open{font-size:14px}strong{font-size:26px}nav{gap:7px}#chat{margin:12px 0}.line{flex-wrap:wrap}}
+</style>
+<header><b>100 Agents <i>Inc.</i></b><small id="status">● 离线模拟 · 不计费</small><a href="./index.html">回办公室</a><button id="reset">重演</button></header>
+<main><small>CEO 办公室　 /　 项目 01</small><h1>PokémonGPT 开发部</h1>
+<div>本周目标：让收藏者看到一张卡过去一年的价格走势。</div>
+<section><div><article>
+<div class="line"><div><small>全公司 · 10 个部门</small><br><strong id="count"></strong> / 100 人</div><div id="busy"></div></div>
+<div id="floor"></div><div id="detail" aria-live="polite"></div><small>每行一个部门 · 亮框为在岗任务 · 点头像查看分工</small>
+</article><div class="box"><b>项目群　/　交接动态</b><div id="chat" aria-live="polite"></div></div></div>
+<aside id="desk" aria-live="polite"></aside></section>
+<p><small>虚构产品开发演练 · 不读取产品代码，不接触真实客户或市场数据，不部署。</small></p></main>
+<script>
+const $=s=>document.getElementById(s), session="__SESSION__", canUse=session.length>30
+const deps=['技术','设计','测试','数据','运营','人事','行政','财务','法务','产品']
+const colors=['#8eb9ff','#ffaca9','#e7dc78','#cdb7ff','#63ccc0','#ec9bd3','#85d1f6','#ffa566','#ffca89','#b3fd8b']
+const first='安星林陆黎白许陈朱周', last='澄遥一南乔言文夏杉晴'
+const skills=['实现接口','图表设计','边界测试','核对数据','整理反馈','容量监测','归档','核算薪资','审核声明','制定需求']
+const models={mini:['gpt-4.1-mini',.40,1.60],pro:['gpt-4.1',2,8]}
+const tasks=['明确卡片版本','定义历史区间','审核趋势文案','确定缺失值处理','设计图表标注','梳理货币单位','定义初始价格','审核来源链接','澄清无报价状态','起草验收清单']
+let staff,feed,tier,salary,pending,report,live,waiting
+function avatar(i,d){
+ let skin=['#f9c98c','#be865e','#ffdbbc','#e4a97a'][i%4],hair=['#2c232b','#733e29','#c2a68c','#192a32','#663450'][i%5]
+ return '<svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="'+colors[d]+'" d="M2 14v-3h2v-1h6v1h2v3Z"/><path fill="'+skin+'" d="M3 4h8v5h-1v1H8v1H6v-1H4V9H3Z"/><path fill="'+hair+'" d="M2 7V3h1V2h2V1h5v1h1v1h1v4h-1V5H'+(5+i%5)+'V4H4v3Z"/><path fill="#1a2421" d="M5 6h1v2H5Zm3 0h1v2H8Z"/>'+(i%3===0?'<path fill="none" stroke="#222" stroke-width=".5" d="M4 6h6v2H4Z"/>':'')+'</svg>'
+}
+function say(name,msg){feed.unshift([name,msg]);$('chat').replaceChildren(...feed.slice(0,5).map(([a,b])=>{let p=document.createElement('p'),n=document.createElement('b');n.textContent=a;p.append(n,b);return p}))}
+function floor(){
+ $('floor').replaceChildren();$('count').textContent=staff.length
+ $('busy').textContent=staff.filter(a=>a.task).length+' 人执行中'
+ for(let i=0;i<100;i++){let a=staff[i],b=document.createElement('button')
+ b.className='seat '+(!a?'open':a.task?'active':'')
+ b.innerHTML=a?avatar(i,a.d):'+'
+ let label=a?'#'+(i+1)+' '+a.name+' · '+deps[a.d]+' · '+(a.task||'待命 / '+skills[a.d]):'#100 · 产品岗空缺'
+ b.title=label;b.setAttribute('aria-label',label);b.onclick=()=>$('detail').textContent=label;$('floor').append(b)}
+}
+function init(){
+ tier='pro';salary=2048;pending=false;feed=[];live=false;report=''
+ staff=Array.from({length:99},(_,i)=>({name:first[Math.floor(i/10)]+last[i%10],d:Math.floor(i/10),task:''}))
+ let product=staff.filter(a=>a.d===9)
+ product.forEach((a,i)=>a.task=tasks[i]);waiting=tasks.slice(product.length)
+ staff[0].task='开发价格历史接口';staff[50].task='评估队列';staff[70].task='核算增员成本'
+ say('技术 · 安澄','历史接口已排期，验收标准谁来写？')
+ say('产品 · 周澄',product.length+' 人都在忙，还差「'+waiting[0]+'」。')
+ if(waiting.length){pending=true;say('HR · 白澄','申请增加 1 个产品岗。CEO，请批预算。')}
+ $('detail').textContent='产品部 9 / 9 忙碌 · 1 项等待分配';floor()
+ $('desk').innerHTML='<span class="tag">HR　/　等待 CEO 签字</span><h2>要招第 100 位员工吗？</h2><p>候选人：<b>林栀 · 产品经理</b></p><div>试用任务：把卡价历史需求写成可测试的验收清单。若拒绝，原团队按顺序消化积压。</div><div class="options"><label>能力档 · 选择模型<select id="tier"><option value="pro">资深 · GPT-4.1</option><option value="mini">轻量 · GPT-4.1 mini</option></select></label><label>任务薪资 · 输出 token 上限<select id="salary"><option value="1024">1,024 tokens</option><option selected value="2048">2,048 tokens</option><option value="4096">4,096 tokens</option></select></label></div><div id="bill"></div><div id="mode"></div><nav><button id="no">暂不增员</button><button class="go" id="yes">批准入职 →</button></nav><p><small id="notice">当前为本地模拟，审批不会产生费用。</small></p>'
+ if(canUse){$('mode').innerHTML='<label><input type="checkbox" id="real">仅新员工使用真实 API（付费，限一次）</label><p></p>';$('real').onchange=e=>{live=e.target.checked;bill()}}
+ $('tier').onchange=e=>{tier=e.target.value;bill()};$('salary').onchange=e=>{salary=+e.target.value;bill()}
+ $('no').onclick=()=>decide(false);$('yes').onclick=()=>decide(true);bill()
+}
+function bill(){
+ const [id,x,y]=models[tier]
+ $('bill').innerHTML='<b>财务估算　$'+((256*x+salary*y)/1e6).toFixed(5)+' / 次</b><br><small>假设输入 256 tokens、输出用满。示例单价：每百万输入 $'+x+'，输出 $'+y+'。非实时报价，实际费用以 API 账单为准。</small>'
+ $('notice').textContent=live?'仅发送固定示例需求至 OpenAI。其他部门仍为模拟。':'本地模拟，审批不会产生费用。'
+ $('yes').textContent=live?'批准并付费调用一次':'模拟批准入职 →'
+}
+function decide(ok){
+ if(!pending)return
+ if(ok&&live&&!confirm('向 OpenAI 发送一次付费请求？模型 '+models[tier][0]+'，最多输出 '+salary+' tokens。输入另计。'))return
+ pending=false;staff[50].task=staff[70].task=''
+ if(!ok){say('CEO','暂不增员，保留待办。');$('desk').innerHTML='<h2>维持 99 人</h2>新增预算 $0。验收清单仍在队列里。<p><button id="again">重新考虑</button> <a href="./index.html?staff=99">回地图：原团队接手 →</a></p>';$('again').onclick=init;floor();return}
+ const a={name:'林栀',d:9,task:waiting.shift(),model:models[tier][0],salary}
+ staff.push(a);say('HR · 白澄','入职完成，工号 #100。');say('产品 · 林栀','我来接手「'+a.task+'」。')
+ $('reset').disabled=true;$('detail').textContent='#100 林栀 · '+a.model+' · '+salary+' tokens';floor()
+ $('desk').innerHTML='<span class="tag">#100 ONBOARD</span><h2>林栀正在写验收清单…</h2>'
+ setTimeout(()=>execute(a),850)
+}
+async function execute(a){
+ let usage='模拟交付 · 未调用模型'
+ try{
+ if(live){
+ $('status').textContent='混合模式 · 仅产品经理联网'
+ let r=await fetch('/draft',{method:'POST',headers:{'Content-Type':'application/json','X-Approval':session},body:JSON.stringify({tier,salary:a.salary,approve:true})})
+ if(!r.ok)throw Error()
+ let data=await r.json();report=data.text;usage='实际输入 '+data.usage.input_tokens+' / 输出 '+data.usage.output_tokens+' tokens'
+ }else report='## PokémonGPT · 价格历史验收草案\n\n1. 同名卡片有多个版本时，选定语言、套装、卡号和印刷版本后再查历史，不混合报价。\n\n2. 选择过去一年时，标明实际截止日、USD 和来源。高低点使用区间汇总，不用抽样曲线估算。\n\n3. 缺少期初价时，显示“暂无变化率”，不写成 0%。不提供价格预测。'+(tier==='pro'?'\n\n4. 切换版本时若旧请求迟到，不覆盖新图表。请 QA 用交错返回的请求复测。':'')
+ a.task='';staff[20].task='复核验收清单';say('产品 · 林栀','草案已交给 QA，等待复核。');floor()
+ $('desk').innerHTML='<span class="tag">交付草案 · 未测试</span><h2>林栀的第一份交付</h2><small id="usage"></small><pre id="doc"></pre><button class="go" id="download">下载 Markdown ↓</button> <a href="./index.html?staff=100">回地图：跨部门发布审核 →</a>'
+ $('usage').textContent=usage;$('doc').textContent=report
+ $('download').onclick=()=>{let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([usage+'\n\n'+report],{type:'text/markdown'}));link.download='acceptance.md';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+ }catch{a.task='';floor();say('系统','请求未完成，未自动重试。');$('desk').textContent='生成失败，可能已计费。请先检查 API 用量和模型权限，重启服务后才能再次付费调用。'}
+ finally{$('reset').disabled=false;if(live)$('reset').onclick=()=>location.reload()}
+}
+$('reset').onclick=init;init()
+</script></html>

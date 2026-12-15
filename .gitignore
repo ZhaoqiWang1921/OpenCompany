@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.sqlite3*
+*.db
+*.db-*
+*.db.lock
+.env
+.env.*
+!.env.example
+.DS_Store
