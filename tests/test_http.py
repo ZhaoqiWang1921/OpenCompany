@@ -35,13 +35,19 @@ class RouteTest(unittest.TestCase):
         body = response.read()
         return json.loads(body) if path.startswith("/api/") else body
 
-    def test_sample_from_home_to_history(self):
+    def test_legacy_sample_history_without_new_launch(self):
         self.assertIn(b"/app.js", self.request("/"))
+        self.assertIn(b"/theme.css", self.request("/"))
+        self.assertIn(b"--teal", self.request("/theme.css"))
+        self.assertIn(b"/office.js", self.request("/"))
+        self.assertIn(b"PixelOffice", self.request("/office.js"))
         self.request("/demo", expected=404)
         self.request("/api/company/sample", {}, origin="https://untrusted.example", expected=403)
-        self.request("/api/company/sample", {"key": "unneeded"}, expected=400)
-        self.request("/api/company/sample", {})
-        for kind, approve in (("direction", False), ("hire", True), ("acceptance", True)):
+        self.request("/api/company/sample", {}, expected=404)
+        self.assertNotIn(b'id="sample"', self.request("/"))
+        self.company.sample()  # Compatibility for projects already on disk.
+        for kind, approve in (("team", True), ("direction", False), ("design", True),
+                              ("hire", True), ("external_spend", False), ("acceptance", True)):
             while self.company.tick():
                 pass
             state = self.request("/api/company")
@@ -56,6 +62,37 @@ class RouteTest(unittest.TestCase):
         archive = self.request("/api/history/" + record["id"])
         self.assertEqual(archive["run"]["spent"], 0)
         result, = (a for a in archive["artifacts"] if a["task"] == archive["run"]["accepted"])
-        self.assertIn("One brief.", result["text"])
-        self.assertIn("备选标题", result["text"])
+        self.assertIn("只写今天", result["text"])
+        self.assertIn("iPad", result["text"])
         self.request("/api/history/missing", expected=404)
+
+    def test_multiple_connections_at_launch(self):
+        choices = [dict(platform="openai", model="gpt-5.4", key="mock-first-key"),
+                   dict(platform="ollama", model="local-model")]
+        start = dict(goal="策划手帐", team_size=6, budget="1", connections=choices)
+        self.request("/api/company/start", dict(start, connections=[]), expected=409)
+        self.request("/api/company/start", start)
+        state = self.request("/api/company")
+        self.assertNotIn("mock-first-key", json.dumps(state))
+        self.assertTrue(state["run"]["confirm_team"])
+        self.assertEqual([c["ready"] for c in state["run"]["connections"]], [True, True])
+
+    def test_company_name_is_local_and_separate_from_goal(self):
+        args = dict(goal="准备首发文案", budget="1", key="mock-first-key")
+        for name in ("过长"*25, "mock-first-key", 77, None):
+            self.request("/api/company/start", dict(args, company_name=name), expected=409)
+        self.request("/api/company/start", dict(args, company_name="  银湾设计  "))
+        run = self.request("/api/company")["run"]
+        self.assertEqual(run["company_name"], "银湾设计")
+        self.assertEqual(run["goal"], args["goal"])
+        self.request("/api/company/rename", dict(run_id="stale", company_name="失败"), expected=409)
+        self.request("/api/company/rename", dict(run_id=run["id"], company_name=args["key"]), expected=409)
+        self.request("/api/company/rename", dict(run_id=run["id"], company_name="星屿"), expected=200)
+        archived = self.request("/api/history/" + run["id"])["run"]
+        self.assertEqual(archived["company_name"], "星屿")
+        self.assertEqual(archived["goal"], args["goal"])
+        self.assertEqual(self.request("/api/history")[0]["company_name"], "星屿")
+        self.assertNotIn("星屿", self.company.context(self.company.find("plan"), self.company.state["agents"][0]))
+        self.request("/api/company/control", {"action":"stop"})
+        self.request("/api/company/start", args)
+        self.assertEqual(self.request("/api/company")["run"]["company_name"], "OpenCompany")

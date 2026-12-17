@@ -1,6 +1,6 @@
 # OpenCompany · X 首发手册
 
-**第一批用户** 先找在多个 AI 窗口之间搬运文案、自己还要核对和改稿的独立开发者。只演示一个问题，团队提议增员时，这次到底值不值得。
+**第一批用户** 先找在多个 AI 窗口之间搬运文案、自己还要核对和改稿的独立开发者。展示两个部门同时请示，用户自己选先看哪一份方案。
 
 ## 第一条 · 现在可发，征集需求
 
@@ -10,29 +10,28 @@
 >
 > Which decision would you never delegate to AI?
 
-不附未验证链接。可附一段明确标注为离线示例的录屏。用回复收集真实需求。
+不附未验证链接。可附一段明确标注为使用替身模型的录屏。用回复收集真实需求。
 
 ## 第二条 · M1 通过后，邀请体验
 
-> My AI team asked for a second editor. I said no. Then I tried saying yes.
+> Your designer wants to change the layout. Marketing needs a budget decision. Which would you open first?
 >
-> I built a free OpenCompany demo so you can compare the drafts. Two decisions, no sign-up, no API key. The sample uses prewritten copy.
+> OpenCompany puts both requests right above their desks. Read the drafts, make a call and let the rest of the team keep working.
 >
-> Try it ↓
+> Run locally with Python and your own model. ↓
 
-正文附核验过的在线演示地址。首条回复贴公开 GitHub 仓库和一句 “If you’d use this for your own work, a GitHub star helps others find it.” 若是本地下载版，明确说要下载并在浏览器打开 HTML。
+正文附已核验的 GitHub 仓库。首条回复可写 “If you’d use this for your own work, a GitHub star helps others find it.”
 
 ### 25 秒录屏
 
 | 秒数 | 画面 | 英文字幕 |
 |---|---|---|
-| 0–4 | 英文预览首屏，展示目标 | I asked OpenCompany to write its own launch posts. |
-| 4–8 | 选择招聘故事开场 | I picked the opening. |
-| 8–13 | 保留原团队，展示两份文稿 | I declined the extra editor. |
-| 13–19 | 返回并批准增员，滚动到备选开头 | Same brief. Two extra openings. |
-| 19–25 | 验收并下载 | Which version would you ship? |
+| 0–5 | 查看并确认分工 | Review the team’s assignments. |
+| 5–10 | 两个部门同时请示 | Two questions. Which one first? |
+| 10–18 | 打开设计原稿，给出意见 | Check the draft and suggest a change. |
+| 18–25 | 回到办公室，查看另一份申请 | Marketing’s request is still here. |
 
-全程保留 “Offline sample · prewritten copy” 标识。只录演示窗口，不拍浏览器个人资料、API Key、终端或私密项目。不要剪成真实模型执行或自动发帖的效果。
+若使用替身模型，标明 “Mock model responses. No payments or posts.” 只录演示窗口，不拍个人资料、密钥、终端或私密项目。
 
 ## 第三条 · M2 通过后，展示真实结果
 

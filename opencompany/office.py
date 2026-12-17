@@ -62,7 +62,12 @@ class BackOffice:
         ahead = sum(reserve_for(self.tier(people[t["agent"]])) for t in tasks
                     if t["status"] in ("queued", "waiting"))
         if not any(t["review"] and self.find(t["deps"][0]).get("final") for t in tasks):
-            ahead += 2 * reserve_for(self.tier(people["coo"], "standard"))  # final check and legal review
+            final = next((t for t in tasks if t.get("final")), None)
+            reviewer = next((t["agent"] for t in tasks if t["review"] and final
+                             and t["agent"] != final["agent"]), "coo")
+            ahead += reserve_for(self.tier(people[reviewer]))
+            if "legal" in people:
+                ahead += reserve_for(self.tier(people["legal"]))
         return int((ahead + extra) * self.ratio())
 
     def cheapest(self, level):
@@ -105,7 +110,7 @@ class BackOffice:
         workers = sum(a["status"] != "removed" and not a.get("office") and a["id"] != "coo"
                       for a in self.state["agents"])
         return [reason for reason, hit in (
-            ("超出编制", workers >= HEADCOUNT[r.get("staffing", "auto")]),
+            ("超出编制", workers >= (r["team_size"] - 2 if r.get("team_size") else HEADCOUNT[r.get("staffing", "auto")])),
             ("申请资深模型", candidate["tier"] != "standard"),
             ("超出预算", self.outlook(first_task) > self.free()),
             ("任务数已满", len(self.state["tasks"]) >= MAX_TASKS)) if hit]
@@ -119,7 +124,7 @@ class BackOffice:
                        f'法务发现{"、".join(found)}。继续则原文发送给模型平台。', None,
                        blocking_task="plan")
 
-    def legal_review(self, final):
+    def legal_review(self, final, revision):
         tasks = self.state["tasks"]
         if not self.office() or not any(a["id"] == "legal" and a["status"] != "removed"
                                         for a in self.state["agents"]):
@@ -128,6 +133,7 @@ class BackOffice:
                and not t.get("replaced_by") for t in tasks):
             return
         if len(tasks) >= MAX_TASKS:
-            self.event("legal_skipped", "任务数已满，未安排法务审核", final)
+            final["status"] = "failed"
+            self.event("review_failed", "任务数已满，无法完成法务审核", final)
             return
-        self.add_task("法务审核", "legal", LEGAL_BRIEF, [final["id"]], review=True)
+        self.add_task("法务审核", "legal", LEGAL_BRIEF, [final["id"]], review=True, round_=revision)

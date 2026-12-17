@@ -12,11 +12,18 @@ from .runtime import Company
 HOST = "127.0.0.1:8741"
 ROOT = Path(__file__).parent
 FILES = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
+         "/theme.css": ("theme.css", "text/css"),
          "/app.js": ("app.js", "application/javascript"),
+         "/office.js": ("office.js", "application/javascript"),
          "/flow.js": ("flow.js", "application/javascript")}
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_request(self, code="-", size="-"):
+        # The page polls every couple of seconds. Print only actions and failures.
+        if self.command != "GET" or str(code) >= "400":
+            super().log_request(code, size)
+
     def reply(self, code, data, mime="application/json"):
         self.send_response(code)
         self.send_header("Content-Type",mime+"; charset=utf-8")
@@ -50,8 +57,8 @@ class Handler(BaseHTTPRequestHandler):
                 or self.headers.get("Content-Type") != "application/json"):
             return self.reply(403,'{"error":"只接受本机同源请求"}')
         custom = {"base_url", "model", "input_price", "output_price"}
-        routes = {"/api/company/start": ("start", {"goal", "key", "budget"}, {"staffing", "platform", "office"} | custom),
-                  "/api/company/sample": ("sample", set(), set()),
+        routes = {"/api/company/start": ("start", {"goal", "budget"}, {"key", "staffing", "platform", "office", "connections", "team_size", "confirm_team", "company_name"} | custom),
+                  "/api/company/rename": ("rename", {"run_id", "company_name"}, set()),
                   "/api/company/connect": ("connect", {"platform"}, {"key"} | custom),
                   "/api/company/staff": ("staff", {"action"}, {"id_", "name", "department", "tier",
                                                                "provider", "instruction"}),

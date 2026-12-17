@@ -88,6 +88,13 @@ def connection(id_, platform="openai", base_url=None, model=None, input_price=No
         raise ValueError("未知平台")
     p = PLATFORMS[platform]
     models = p.get("models")
+    selected = bool(models and model is not None)
+    if selected:
+        match = next((item for item in models if item[0] == model), None)
+        if not match:
+            raise ValueError("模型不属于所选平台")
+        # Both task sizes use the selected model's own rates.
+        models = (match, match)
     if not models:
         if not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9._:/@-]{1,120}", model):
             raise ValueError("请填写模型 ID")
@@ -100,7 +107,7 @@ def connection(id_, platform="openai", base_url=None, model=None, input_price=No
                 base_url) or len(base_url) > 200:
             raise ValueError("接口地址须为 https，或本机的 http 地址")
         url = base_url.rstrip("/")
-    return dict(id=id_, platform=platform, name=p["name"], api=p["api"], base_url=url,
+    return dict(id=id_, platform=platform, fixed=selected or not p.get("models"), name=p["name"], api=p["api"], base_url=url,
                 pricing=p.get("pricing"), keyless=url.startswith("http://"),
                 tiers={k: asdict(v) for k, v in tiers(models).items()})
 

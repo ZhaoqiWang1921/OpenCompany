@@ -15,6 +15,7 @@ class OfficeTest(unittest.TestCase):
         self.db = Path(temp.name) / "test.db"
         self.calls = []
         self.hire = None       # tier a worker asks to hire at
+        self.publish = False
         self.senior = False    # plan one senior worker
         self.legal = ["pass"]  # verdicts legal gives, in order; the last one repeats
 
@@ -28,6 +29,8 @@ class OfficeTest(unittest.TestCase):
                     p["agents"][0]["tier"] = "senior" if self.senior else "standard"
                     return p, 400, 100
                 data = dict(artifact=item["task"] + "产物")
+                if self.publish and item["final"]:
+                    data["action"] = dict(kind="publish", title="批准发布？", detail="仅记录")
                 if item["review"]:
                     data["verdict"] = "pass"
                     if item["role"] == "法务":
@@ -123,12 +126,38 @@ class OfficeTest(unittest.TestCase):
         c.start(GOAL, TEST_KEY, "1", office=True)
         pending = self.run_until_waiting(c)
         self.assertEqual((pending[0]["kind"], pending[0]["title"]), ("legal", "法务提请 CEO 决定"))
-        self.assertEqual([t["title"] for t in c.state["tasks"]][-3:], ["法务审核", "返工：全部资料", "复审：法务审核"])
+        self.assertEqual([role for role, *_ in self.calls[-4:]], ["法务", "ops", "qa", "法务"])
         c.decide(pending[0]["id"], True)
         pending = self.run_until_waiting(c)
         self.assertEqual(pending[0]["kind"], "acceptance")
         self.assertTrue(c.find(pending[0]["source"])["supersedes"])
         self.assertNotIn(TEST_KEY, json.dumps(c.snapshot()))
+
+    def test_one_publish_decision_only_after_legal(self):
+        self.publish = True
+        self.legal = ["escalate", "pass"]
+        c = self.company()
+        c.start(GOAL, TEST_KEY, "1", office=True)
+        risk, = self.run_until_waiting(c)
+        self.assertEqual(risk["kind"], "legal")
+        c.decide(risk["id"], True)
+        publish, = self.run_until_waiting(c)
+        self.assertEqual(publish["kind"], "publish")
+        c.decide(publish["id"], False)
+        accept, = self.run_until_waiting(c)
+        c.decide(accept["id"], False, "标题写短一点")
+        publish, = self.run_until_waiting(c)
+        self.assertEqual(publish["kind"], "publish")
+        self.assertEqual([role for role, *_ in self.calls[-3:]], ["ops", "qa", "法务"])
+
+    def test_lean_manual_changes_respect_standard_only(self):
+        c = self.company()
+        c.start(GOAL, TEST_KEY, "1", staffing="lean", office=True)
+        with self.assertRaisesRegex(ValueError, "常规"):
+            c.staff("update", "coo", tier="senior")
+        with self.assertRaisesRegex(ValueError, "常规"):
+            c.staff("add", name="编辑", department="marketing", tier="senior", instruction="编写")
+        self.assertEqual(len(c.state["agents"]), 2)
 
 
 if __name__ == "__main__":

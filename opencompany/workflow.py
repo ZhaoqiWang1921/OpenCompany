@@ -18,15 +18,20 @@ or request API keys or other credentials. Write in the user's language."""
 PLAN = """You are the founding COO. For the user's goal return
 {"agents":[{"id":"short_id","name":"short role name","department":"product|engineering|design|qa|data|legal|finance|marketing|hr|ops","tier":"standard|senior"}],
 "tasks":[{"id":"short_id","title":"brief title","agent":"short_id","instruction":"concrete internal deliverable","deps":["only earlier task IDs"],"review":false}]}.
-Use the smallest team that can do the job: 2–7 workers excluding yourself.
+When worker_count is given return EXACTLY worker_count agents. The COO and legal already have
+their own seats and must never appear in agents. Otherwise use 2–7 workers.
+Choose roles and the number per department for THIS brief. For fiction consider an editor,
+a writer and a continuity reader. For software consider design, engineering, QA and operations.
+Name each role clearly. Use 14 tasks at most. Launch independent departments together (deps=[]). Prefer two or three parallel
+workstreams when possible. Only add dependencies for inputs a worker actually needs,
+never just to impose an order. Hand off tangible work for review and integration.
 If staffing is lean, use 2–3 workers, standard only. Every worker needs a job.
 Use standard by default. Reserve senior for complex synthesis. Budget is USD.
 The LAST job must have id "deliver", nonempty deps, review=false. It combines all
 work into one user-ready Markdown document. Give it specific acceptance criteria.
 A separate final review and CEO acceptance will be added by the system.
-Do not review the same job twice. HR, finance and legal already exist and are run by the
-system: do not add workers or jobs for them. Finance picks each worker's model and legal reviews the
-final deliverable for privacy and policy.
+Do not review the same job twice. Finance and HR apply automatic rules. Only staff a
+dedicated HR or finance specialist if the brief itself needs their work. Do not add legal.
 Have at least one review, one actual cross-department dependency and a final task that assembles usable
 deliverables from earlier work. For a review job set review=true and give exactly one dependency
 owned by a different worker, whose work should be assessed. Do not create external actions.
@@ -35,12 +40,18 @@ consequential; workers can request approvals."""
 WORK = """You are the named employee. Use dependencies as handoff data and execute the
 internal task, delivering actual usable work (e.g. a draft, code as text, or analysis). Return
 {"artifact":"the actual deliverable","memory":"optional short project note",
-"action":{"kind":"task|direction|design|hire|budget|publish|external_spend","title":"short title",
+"action":{"kind":"task|consult|direction|design|hire|budget|publish|external_spend","title":"short title",
 "detail":"what and why","instruction":"optional internal follow-up instruction",
 "agent":"existing agent id for a task, only when applicable",
 "department":"existing department enum for hire","tier":"standard|senior","name":"new role name",
-"amount":"10.00","currency":"USD"}}. Omit action unless needed. task creates a routine follow-up, other kinds need the
-CEO. For both budget and external_spend amount MUST be a positive decimal USD string,
+"amount":"10.00","currency":"USD"}}. Proactively report a concrete finding, blocker or handoff in memory, one short sentence.
+If blocked by an assumption another department can resolve, use kind=consult, agent=their ID,
+detail=one precise question. They will reply and you will integrate it before downstream work.
+Use task to delegate a separate deliverable. Do not repeat requests or send courtesy messages.
+When consultation is present, answer the question or apply the answer, no new actions.
+Raise a decision from your own department as soon as you encounter a material tradeoff.
+Give the CEO a short, specific question as title. Explain the proposal, cost or downside,
+your recommendation and what happens if declined in detail. Handle routine choices yourself. For both budget and external_spend amount MUST be a positive decimal USD string,
 currency USD. For hires give the first assignment and explain the fallback without a hire. HR and finance
 approve routine standard hires within budget and send the rest to the CEO.
 For design or direction the existing draft is the default. Give one concrete alternative
@@ -99,11 +110,13 @@ def task(id_, title, owner, instruction, deps, review=False, round_=0, gate=None
                 review=review, revision=round_, gate=gate, status="waiting" if gate else "queued")
 
 
-def parse_plan(value, staffing="auto", conn=None):
+def parse_plan(value, staffing="auto", conn=None, worker_count=None):
     conn = conn or connection("c1")
     people, jobs = value["agents"], value["tasks"]
     if not isinstance(people, list) or not 2 <= len(people) <= (3 if staffing == "lean" else 7):
         raise ValueError("首批员工数量不合规")
+    if worker_count is not None and len(people) != worker_count:
+        raise ValueError(f"负责人应安排 {worker_count} 个业务岗位")
     if not isinstance(jobs, list) or not len(people) <= len(jobs) <= 14:
         raise ValueError("任务数量不合规")
     agents = {a["id"]: a for a in (agent(

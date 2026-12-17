@@ -3,163 +3,607 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Give an AI team its launch brief. Choose an angle, decide whether to hire an editor and compare the drafts. A no-key OpenCompany sample.">
+<meta name="description" content="Run a seven-person journal app team. Review the design, test plan and beta invitation in this offline sample.">
 <meta name="referrer" content="no-referrer">
-<title>OpenCompany — Two decisions, one launch</title>
+<title>OpenCompany · CEO Desk</title>
 <style>
-:root{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;color:#122f29;background:#f5f6ef;--green:#075c4b;--muted:#50685f;--line:#d4dfd6}
-*{box-sizing:border-box}body,p,h1,h2{margin:0}[hidden]{display:none!important}
-header,main,footer{max-width:1060px;width:92%;margin:auto}
-header,footer,.row,.brand,.controls{display:flex;align-items:center;gap:12px;justify-content:space-between}
-header{padding:22px 0;border-bottom:1px solid var(--line)}
-.brand{font-size:21px;font-weight:740;letter-spacing:-.6px;gap:9px}
-.logo{width:29px;height:29px;background:var(--green);border-radius:8px;padding:6px}
-.logo:before{content:"";display:block;height:9px;width:9px;border:4px solid #daffa9;border-right-color:transparent;border-radius:50%;transform:rotate(-38deg)}
-a,button{color:var(--green);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
-button{border-radius:10px;padding:10px 15px;border:1px solid #b5c8bc;background:transparent}
-button:hover,button:focus-visible{background:#e1ede4}button:focus-visible,a:focus-visible{outline:3px solid #91ba68;outline-offset:3px}
-#lang{padding:6px 12px}.intro{margin:36px 0 26px}h1{font-size:clamp(29px,4.5vw,49px);letter-spacing:-.04em;line-height:1.15;margin:9px 0 12px}
-small{font-size:12px;color:var(--green);font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-p,footer{color:var(--muted)}.grid{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--line);border-radius:22px;background:white;overflow:hidden;box-shadow:0 12px 42px #20352908}
-section,aside{min-width:0;padding:clamp(22px,3.4vw,38px)}aside{background:#e2eee5;display:flex;flex-direction:column;gap:15px}
-h2{font-size:clamp(22px,2.6vw,29px);letter-spacing:-.02em;line-height:1.25;margin:18px 0 10px}
-#detail{font-size:15px;margin-bottom:23px}
-.choice{display:block;text-align:left;width:100%;padding:14px 18px;margin-top:10px;line-height:1.5;font-size:16px}
-.choice:after{content:"→";float:right}
-.primary{background:var(--green);color:#fff;border-color:var(--green)}.primary:hover,.primary:focus-visible{background:#123e33}
-.progress{display:flex;gap:5px}.progress i{height:5px;width:31px;border-radius:4px;background:#d6dfd6}.progress .on{background:var(--green)}
-#draft{padding:20px;background:#fff;border:1px solid #cedbd1;border-radius:12px;box-shadow:0 5px 0 #c2d7c9;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-#draft strong{display:block;color:var(--green);font-size:13px;margin:13px 0 4px}#draft strong:first-child{margin-top:0}
-#draft p{color:#1d372e}#meta,#effect{font-size:14px}#effect{border-left:3px solid #5b8f70;padding-left:12px}
-.controls{justify-content:flex-start;flex-wrap:wrap;margin-top:15px}
-#back{border:0;padding:6px 0;text-decoration:underline}
-footer{padding:22px 0;font-size:13px}footer a{white-space:nowrap}
-@media(max-width:730px){.grid{grid-template-columns:1fr}header{padding:13px 0}.intro{margin:21px 0 16px}h1{letter-spacing:-.03em}footer{align-items:flex-start;flex-wrap:wrap}.choice{padding:11px 13px}section,aside{padding:19px}#detail{margin-bottom:15px}#draft{padding:15px}}
+/* theme:start */
+:root{
+  font:100%/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color-scheme:dark;
+  --bg:#101114;--dark:#141519;--paper:#191b20;--field:#121317;--raised:#22252c;
+  --line:#2d3038;--border:#393d47;--ink:#f0f1f4;--muted:#a1a7b4;--teal:#8bdcc8;
+  --mint:#203732;--lime:#9be8d4;--amber:#ffcf7e;--red:#ff989c;
+  --shadow:0 6px 26px #0002;
+  color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+main,nav{width:min(65rem,92%);margin-inline:auto}
+header{background:var(--dark);border-bottom:1px solid var(--line)}
+nav,.brand,.nav-action{display:flex;align-items:center}
+nav{min-height:3.6rem;justify-content:space-between;gap:1rem}
+.brand{gap:.68rem;font-size:1.14rem;letter-spacing:-.045em;font-weight:740}
+.logo{width:1.65rem;height:1.65rem;display:block;border-radius:.53rem;background:var(--lime);position:relative}
+.logo:after{content:"";position:absolute;inset:19%;border:.28rem solid var(--dark);border-right-color:transparent;border-radius:50%;transform:rotate(-30deg)}
+h1,h2{line-height:1.28;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(1.5rem,2.8vw,2rem)}
+h2{font-size:clamp(1.25rem,2vw,1.5rem)}
+p{color:var(--muted)}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--border);border-radius:.46rem;background:var(--field);max-width:100%}
+button,summary{cursor:pointer}
+button{background:var(--raised);padding:.58rem .95rem;font-size:.9375rem;line-height:1.45;font-weight:610;transition:background .15s,border-color .15s}
+button:hover{border-color:#535866;background:#2c3039}
+button.primary{background:var(--ink);border-color:var(--ink);color:#121318}
+button.primary:hover{background:#d8dce4}
+button.nav-action{color:var(--muted);border-color:transparent;background:transparent;padding:.44rem .8rem;font-size:.875rem;gap:.48rem}
+button.nav-action:hover{border-color:var(--line);background:var(--raised);color:var(--ink)}
+.nav-action svg{width:1.08rem;height:1.08rem;flex:none}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+header :focus-visible{outline-color:var(--lime)}
+a{color:var(--teal)}
+.scene svg{display:block;width:100%;height:auto}
+.board{background:var(--paper);border:1px solid var(--line);border-radius:.85rem;overflow:hidden;box-shadow:var(--shadow)}
+.avatar{display:grid;place-items:center;border-radius:50%;width:2.85rem;height:2.85rem;flex:none;background:var(--mint)}
+.avatar svg{width:74%;height:auto;display:block}
+@media(max-width:44rem){
+  nav{min-height:3.65rem}.brand{font-size:1.15rem;gap:.5rem}
+  .logo{width:1.65rem;height:1.65rem}
+  button.nav-action{padding:.4rem .6rem}.board{border-radius:.7rem}
+  .avatar{width:2.5rem;height:2.5rem}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+.notebooks,.actions.layouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.notebook{color:#5b4b3b;border-radius:5px 12px 12px 5px;box-shadow:0 2px 3px #4e321529;min-height:8.6rem;padding:.8rem 1rem;border-left:6px solid #d89566;background:repeating-linear-gradient(#fffaf0 0 1.53rem,#e7dcca 1.53rem 1.59rem);font:1rem/1.59rem Georgia,serif}
+.notebook b{display:block;font:600 .78rem/1.59rem system-ui}
+.notebook.with-photo{background:#fff4db;border-color:#829f81}
+.notebook .ticket{display:block;max-width:10rem;background:#f8aa80;border:1px dashed #985443;margin:.25rem 0 .45rem;padding:.23rem .55rem;transform:rotate(-3deg);font:700 .85rem/1.4rem monospace}
+@media(max-width:32rem){.notebook{padding:.55rem;font-size:.88rem}}
+/* theme:end */
+main{max-width:60rem}
+.project,.request,.identity,.steps,.actions,.tools,footer{display:flex;align-items:center}
+.project{justify-content:space-between;gap:.75rem;margin:clamp(1.3rem,3.7vw,2.6rem) 0 1.3rem}
+.steps{list-style:none;margin:0;padding:0;gap:.62rem;font-size:.875rem;font-weight:600;color:var(--muted)}
+.steps li{display:flex;align-items:center;gap:.48rem}
+.steps li:before{content:"";width:.64rem;height:.64rem;border:2px solid #b3c5c0;border-radius:100%}
+.steps li+li:after{order:-1;content:"";width:1.85rem;height:1px;background:#bdceca;margin-right:.16rem}
+.steps .current{color:var(--teal)}
+.steps .current:before{border-color:var(--teal);background:var(--teal);box-shadow:inset 0 0 0 2px #fff}
+.steps .past:before{background:var(--teal);border-color:var(--teal)}
+#studio{background:var(--paper);border-bottom:1px solid #55311225}
+.decision{padding:clamp(1.25rem,3.4vw,2.2rem)}
+.request{justify-content:space-between;gap:1rem}
+.identity{gap:.95rem}
+#speaker{display:block;font-size:.875rem;color:var(--muted);font-weight:560;margin-bottom:.15rem}
+#speaker:empty,#detail:empty{display:none}
+#question{font-size:clamp(1.35rem,2.8vw,1.85rem)}
+#question:focus{outline:none}
+#detail{font-size:1rem;margin-top:.6rem}
+.actions{margin-top:1.4rem;gap:.75rem;flex-wrap:wrap}
+.actions button{min-height:2.9rem}
+.tools{gap:.65rem}
+.tools button{border:0;padding:.45rem .65rem;font-size:.875rem;color:var(--teal);background:var(--bg)}
+.tools button:hover{background:var(--mint)}
+#draft{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:var(--dark)}
+article{padding:clamp(1.25rem,3.4vw,2.2rem);min-width:0;overflow-wrap:anywhere}
+article+article{border-left:1px solid var(--line)}
+article h3{margin:0 0 .7rem;font-size:1rem;font-weight:720}
+article p{color:var(--ink);white-space:pre-wrap}
+article p+p{margin-top:.8rem}
+article .alternative{margin-top:1.3rem;padding:.95rem 1.1rem;border-radius:.7rem;background:var(--mint);color:var(--ink)}
+article .alternative strong{display:block;font-size:.875rem;margin-bottom:.35rem}
+footer{justify-content:space-between;gap:1rem;color:var(--muted);font-size:.875rem;padding:1.15rem 0 2rem}
+@media(max-width:44rem){
+  .project{flex-direction:column;align-items:flex-start;margin:1.3rem 0 1.05rem}
+  .steps{gap:.42rem}.steps li+li:after{width:1.35rem}
+  #draft{grid-template-columns:1fr;gap:.75rem}
+  .steps li+li:after{width:.65rem;margin:0}.steps{flex-wrap:wrap}
+  .decision{padding:1.1rem}.identity{gap:.68rem}.request{align-items:flex-start;flex-wrap:wrap;gap:.65rem}
+  .actions{margin-top:1.1rem}.actions button{flex:1;min-width:7.7rem}
+  article+article{border-left:0;border-top:1px solid var(--line)}
+  footer{flex-wrap:wrap}
+}
+#evidence:empty{display:none}
+#evidence{margin-top:1.25rem}
+#evidence p{font-size:.96rem;line-height:1.55}
+#evidence p+p{margin-top:.48rem}
+#evidence b{color:var(--teal)}
+#evidence.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.45rem 1rem}
+#evidence.roles p{margin:0}
+#evidence.roles b{display:inline-block;min-width:4.75rem}
+#draft article{border-bottom:1px solid var(--line);padding:1.4rem 2rem}
+article:nth-child(odd){border-left:none}
+.actions.layouts{display:grid;grid-template-columns:1fr 1fr}
+.actions.layouts button{min-width:0}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true"></span>OpenCompany</div><button id="lang">中文</button></header>
+<header><nav>
+  <strong class="brand"><span class="logo" aria-hidden="true"></span>OpenCompany</strong>
+  <button id="language" class="nav-action">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2 12h20"/></svg>
+    <span id="lang"></span>
+  </button>
+</nav></header>
 <main>
-  <div class="intro"><h1 id="headline"></h1><p id="brief"></p></div>
-  <div class="grid">
-    <section aria-live="polite">
-      <div class="row"><small id="step"></small><div class="progress" aria-hidden="true"><i></i><i></i><i></i></div></div>
-      <h2 id="question" tabindex="-1"></h2><p id="detail"></p>
-      <button class="choice primary" id="yes"></button>
-      <button class="choice" id="no"></button>
-      <div class="controls"><button id="back" hidden></button><button id="reset" hidden></button></div>
+  <div class="project">
+    <h1 id="headline"></h1>
+    <ol class="steps"><li id="team"></li><li id="angle"></li><li id="testing"></li><li id="signoff"></li></ol>
+  </div>
+  <div class="board">
+    <div id="studio" class="scene" aria-hidden="true"></div>
+    <section class="decision" aria-live="polite">
+      <div class="request">
+        <div class="identity">
+          <span class="avatar" id="portrait" aria-hidden="true"></span>
+          <div><span id="speaker"></span><h2 id="question" tabindex="-1"></h2></div>
+        </div>
+        <div class="tools"><button id="back" hidden></button><button id="reset" hidden></button></div>
+      </div>
+      <p id="detail"></p>
+      <div id="evidence"></div>
+      <div class="actions">
+        <button class="choice" id="yes"></button>
+        <button class="choice" id="no"></button>
+      </div>
     </section>
-    <aside>
-      <div class="row"><small id="preview"></small><span id="meta"></span></div>
-      <div id="draft"></div><p id="effect"></p>
-    </aside>
+    <div id="draft" hidden></div>
   </div>
   <noscript>This interactive sample needs JavaScript.</noscript>
+  <footer><span id="disclosure"></span><a id="repo" hidden>GitHub</a></footer>
 </main>
-<footer><span id="disclosure"></span><a id="repo" hidden>GitHub ↗</a></footer>
 <script>
 'use strict';
-// Only the marked data is generated, from the local sample provider.
+/* office:start */
+'use strict';
+// The scene is a projection of the roster. No timers, simulated jobs or network calls.
+const PixelOffice = (() => {
+  const ink='#151828', wood='#84535b', cream='#e6ced1', white='#e6e8f7';
+  const uniforms={
+    ops:['#4fb9a2','#236975'], product:['#ffb44e','#cf6041'], marketing:['#ef8b96','#a94e72'],
+    qa:['#87b5ff','#486cba'], design:['#bea0ef','#775aaa'], engineering:['#7cd4ea','#4385af'],
+    legal:['#7f89b7','#454b74'], data:['#b3d969','#508a60'], hr:['#ffa477','#c46a43'],
+    finance:['#85d393','#388576']
+  };
+  const rect=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  const group=(x,y,s)=>`<g transform="translate(${x} ${y})">${s}</g>`;
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  // Pixel art is drawn at integer coordinates. Each horizontal run is a single path segment.
+  function sprite(lines, palette) {
+    const parts={};
+    lines.forEach((line,y)=>{
+      for(const {0:run,index:x} of line.matchAll(/(.)\1*/g)){
+        const color=palette[run[0]];
+        if(color)parts[color]=(parts[color]||'')+`M${x} ${y}h${run.length}v1H${x}Z`;
+      }
+    });
+    return Object.entries(parts).map(([c,d])=>`<path fill="${c}" d="${d}"/>`).join('');
+  }
+  function plant(x,y) {
+    return group(x,y,sprite([
+      '.....gg....','..ll.ggg...','..gll.gg.gg','...gggg.llg','.gg..gglg..',
+      '.llgggg..gg','...ggggglg.','.....gg....','..ccccccc..','..wwwwooo..',
+      '...wwwoo...','...ooooo...'
+    ],{l:'#81ce8e',g:'#296458',c:cream,w:'#e69257',o:'#b25640'}));
+  }
+  function windowPane(x,w,seed) {
+    const frame='#202538';
+    let s=rect(-3,-3,w+6,44,frame)+rect(-2,-2,w+4,41,'#50516e')+rect(0,0,w,37,'#202754');
+    s+=rect(0,7,w,30,'#2c3674')+rect(0,13,w,24,'#3e478c')+
+       rect(0,19,w,18,'#5c59a0')+rect(0,23,w,14,'#8a699f');
+    s+=repeat(13,j=>rect((j*19+seed*5)%w,(j*7+seed*3)%18,1,1,j%3?'#838ac9':'#e6eaff'));
+    if(!seed)s+=group(6,2,sprite([
+      '...www...','..ww.....','.ww......','.ww......',
+      '.www....w','..wwwwww.','...wwww..'
+    ],{w:'#ffe4ae'}));
+    // Two layers of skyline, with scattered lit windows.
+    for(let i=0;i<w-8;i+=9){
+      const top=15+((i*7+seed*5)%12);
+      s+=rect(i,top,9,37-top,'#303562')+rect(i+1,top-2,4,2,'#303562');
+      if(top<18)s+=rect(i+2,top-6,1,5,frame)+rect(i+2,top-6,1,1,'#ff8f87');
+      for(let j=0;j<4;j++){
+        const k=(j*5+i+seed*4)%7;
+        s+=rect(i+1+(k%3)*2,top+2+j*2,1,1,k<3?'#ffd688':'#7289cd');
+      }
+    }
+    for(let i=0;i<w-6;i+=6){
+      const top=26+(i*3+seed*5)%7;
+      s+=rect(i,top,6,37-top,'#1a2246')+rect(i+1,top+2,2,1,i%4?'#f9a775':'#9c93ff');
+    }
+    for(let j=1;j<3;j++){
+      const x=Math.floor(w*j/3);
+      s+=rect(x-1,0,3,37,frame)+rect(x+1,0,1,37,'#515986');
+    }
+    s+=rect(0,5,w,2,frame)+rect(-5,38,w+10,2,'#69678a')+rect(-5,40,w+10,2,frame);
+    return group(x,7,s);
+  }
+  function room(w,h=96) {
+    let s=rect(0,0,w,58,'#37384c')+rect(0,0,w,4,'#262739')+rect(0,49,w,5,'#292a40')+
+      rect(0,54,w,3,'#191b2d')+rect(0,57,w,h-51,'#413849');
+    for(let i=0;i<Math.ceil((h-51)/8);i++){
+      const y=57+8*i;
+      s+=rect(0,y,w,1,'#312b3d');
+      for(let x=-(i%3)*16;x<w;x+=48){
+        s+=rect(x,y,1,8,'#322d40')+rect(x+5,y+3,13,1,'#514453')+rect(x+31,y+5,9,1,'#473c50');
+      }
+    }
+    const panes=Math.max(2,Math.round((w-90)/87)), span=Math.floor((w-82)/panes);
+    for(let j=0;j<panes;j++){
+      const x=48+span*j;
+      s+=windowPane(x,span-14,j);
+      s+=`<path fill="#8e9cff" opacity=".09" d="M${x} 58h${span-15}l-32 43h-${span-15}Z"/>`;
+      if(j%2===0)s+=plant(x+span-30,33);
+    }
+    // Warm pendant lights between the windows.
+    for(let j=1;j<panes;j++){
+      const x=41+span*j;
+      s+='<g fill="#ffbb70"><path opacity=".07" d="M'+(x-5)+' 18h10l24 54h-58Z"/>'+
+        '<path opacity=".07" d="M'+(x-5)+' 18h10l10 41h-30Z"/></g>';
+      s+=rect(x-1,0,2,12,ink)+rect(x-4,11,8,4,'#22787d')+rect(x-7,14,14,3,ink)+
+        rect(x-6,15,12,2,'#28887a')+rect(x-5,17,10,2,'#fff5ae')+rect(x-2,19,4,1,white);
+    }
+    // Bookcase, files, wall clock and noticeboard.
+    s+=rect(6,21,29,43,'#19192a')+rect(8,23,25,38,'#352738')+rect(5,20,31,2,'#9d6162');
+    for(let j=0;j<3;j++){
+      const y=34+j*13;
+      for(let i=0;i<6;i++){
+        const h=7+(i*3+j*7)%4, x=9+i*4;
+        s+=rect(x,y-h,3,h,['#f28c63',cream,'#8bafdc','#62bb9b','#efc765'][(i+j*2)%5])+rect(x,y-3,3,1,'#ffdf9e');
+      }
+      s+=rect(7,y,27,2,'#855560');
+    }
+    s+=plant(10,8)+rect(22,17,10,3,'#407d82')+rect(23,14,8,3,cream);
+    s+=group(w-29,5,sprite(['...xxxxx...','.xxxxxxxxx.','.xwwwwwwwx.','xxwwwxwwwxx','xxwwwxwwwxx','xxwwwxxxwxx','xxwwwwwwwxx','xxwwwwwwwxx','.xwwwwwwwx.','.xxxxxxxxx.','...xxxxx...'],{x:ink,w:white}));
+    s+=rect(w-37,21,31,25,'#191928')+rect(w-35,23,27,21,'#79545b')+rect(w-37,21,31,2,'#b87c67');
+    for(let i=0;i<3;i++){
+      const x=w-33+8*i, y=26+i%2*7;
+      s+=rect(x,y,7,9,[white,'#ffdf77','#9cdfce'][i])+rect(x+3,y,1,2,'#bb4d3e')+rect(x+1,y+4,4,1,'#ae9c81');
+    }
+    s+=rect(w-39,55,33,14,'#764952')+rect(w-40,52,34,4,'#d89570')+rect(w-38,54,31,1,'#442c41');
+    s+=plant(w-34,40)+rect(w-20,47,11,5,'#427971')+rect(w-19,48,9,2,white);
+    return s;
+  }
+
+  // Reuse the same faces on the floor and on decision cards.
+  function face(department,i) {
+    const [light,dark]=uniforms[department]||uniforms.ops;
+    let head=sprite([
+      '....xxxxxxxxxxxx....','..xxwwwwwwwwwwwwxx..','.xwwwwwwwwwwwwwwwwx.',
+      '.xwccccccccccccccwx.','xwcxxxxxxxxxxxxxxcwx','xwcxbbbbbbbbbbbbxcwx',
+      'xdxxbbbbbbbbbbbbxxdx','xdxxbbbbbbbbbbbbxxdx','xdxxbbbbbbbbbbbbxxdx',
+      'xdxxbbbbbbbbbbbbxxdx','xdxxbbbbbbbbbbbbxxdx','xdxxbbbbbbbbbbbbxxdx',
+      'xwcxbbbbbbbbbbbbxcwx','.xwcxxxxxxxxxxxxcwx.','.xdccccccccccccccdx.',
+      '..xxddddddddddddxx..','....xxxxxxxxxxxx....'
+    ],{x:ink,w:white,c:light,b:'#101423',d:dark});
+    head+='<g class="oc-eyes">'+rect(8,7,2,4,'#acffce')+rect(14,7,2,4,'#acffce')+'</g>';
+    head+=rect(5,11,2,1,'#ffac89')+rect(11,11,2,1,'#b9ffe0');
+    if(i%4===0)head+=rect(5,-4,2,5,ink)+rect(4,-6,4,4,dark)+rect(5,-6,2,2,light);
+    if(i%4===1)head+=group(0,-3,sprite(['xx..............xx','xcxx..........xxcx','xcccxx......xxcccx','xdccccxxxxxxccccdx','xxxxccccccccccxxxx'],{x:ink,c:light,d:dark}));
+    if(i%4===2)head+=rect(1,-1,14,2,ink)+rect(-1,1,3,11,ink)+rect(-3,6,5,7,ink)+rect(-2,7,4,5,light)+rect(17,6,3,6,dark);
+    if(i%4===3)head+=rect(6,0,7,2,ink)+rect(8,-2,3,2,ink)+rect(4,-4,5,3,'#339260')+rect(10,-5,5,4,'#68a840')+rect(11,-5,4,2,'#c1ed65');
+    return head;
+  }
+  function avatar(department,i) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -7 28 27" width="40" height="40" shape-rendering="crispEdges" aria-hidden="true">'+face(department,i)+'</svg>';
+  }
+
+  function desk(a,i) {
+    const [light,dark]=uniforms[a.department]||uniforms.ops;
+    const active=['working','review'].includes(a.activity);
+    let s=rect(-24,86,50,4,'#251f37')+rect(-18,90,29,2,'#312840');
+    // Chair and wheels.
+    s+=rect(-11,51,14,26,ink)+rect(-10,52,12,23,dark)+rect(-16,55,5,16,ink)+rect(-15,56,4,13,light);
+    s+=rect(-13,78,4,7,ink)+rect(-18,84,14,3,ink);
+    s+=rect(-14,57,15,13,ink)+rect(-13,58,13,10,light)+rect(-6,58,4,8,white)+group(-17,41,face(a.department,i));
+    // Keyboard, monitor, mug and desk rim.
+    s+=rect(-21,69,44,18,ink)+rect(-19,71,40,15,wood)+rect(-16,76,33,12,'#4f374a');
+    s+=rect(-21,78,3,11,ink)+rect(20,78,3,11,ink)+rect(-23,65,48,9,ink)+rect(-22,66,46,5,'#ffbe7f')+rect(-22,71,46,2,'#ae6451');
+    s+=rect(-9,67,15,3,'#536275')+rect(-8,67,13,1,white);
+    s+='<g'+(active?' class="oc-typing"':'')+'>'+rect(-10,63,7,5,ink)+rect(-9,64,5,3,cream)+rect(-1,63,6,4,ink)+rect(0,64,4,2,cream)+'</g>';
+    s+=rect(10,62,4,6,ink)+rect(6,67,12,2,ink)+rect(4,49,18,15,ink)+rect(5,50,16,12,'#596281')+rect(6,51,14,10,'#1a2242');
+    for(let j=0;j<3;j++)s+=rect(8,53+j*3,[7,10,5][j],1,active?['#a3ffbf','#ffde80','#eea4a9'][j]:'#677da0');
+    s+=rect(-21,60,6,7,ink)+rect(-20,61,4,5,cream)+rect(-22,62,2,3,cream)+rect(-20,61,4,1,wood);
+    if(i%2)s+=plant(16,57);
+    s+=rect(-15,77,30,6,dark)+rect(-15,77,30,1,light)+rect(-4,79,8,2,cream);
+    if(!a.request && a.activity!=='idle'){
+      const c=({approval:'#ffc346',failed:'#ff8069',review:'#a3d6ff',working:'#aaf9cb',done:'#b8ee83'})[a.activity]||cream;
+      let bubble=rect(-10,1,20,14,ink)+rect(-8,-1,16,18,ink)+rect(-4,17,4,3,ink)+rect(-9,2,18,12,c)+rect(-7,0,14,16,c)+rect(-3,15,2,3,c);
+      const symbol={
+        approval:['xxxxxxxxxxxxx','xwwwwwwwwwwwx','xxxwwwwwwwxxx','xwwxxwwwxxwwx','xwwwwxxxwwwwx','xwwwwwwwwwwwx','xwwwwwwwwwwwx','xwwwwwwwwwwwx','xxxxxxxxxxxxx'],
+        working:['.............','.............','.............','.xx..xx..xx..','.xx..xx..xx..','.............'],
+        review:['..xxxxx..','.xx...xx.','.x.....x.','.x.....x.','.x.....x.','.xx...xx.','..xxxxx..','......xx.','.......xx'],
+        done:['.........xx','........xxx','.......xxx.','xx....xxx..','xxx..xxx...','.xxxxxx....','..xxxx.....','...xx......'],
+        failed:['xxx','xxx','xxx','xxx','xxx','...','xxx','xxx']
+      }[a.activity];
+      bubble+=group(-Math.floor(symbol[0].length/2),4,sprite(symbol,{x:ink,w:white}));
+      s+='<g class="oc-signal">'+group(4,15,bubble)+'</g>';
+    }
+    return '<g><title>'+esc(a.name)+'</title>'+s+'</g>';
+  }
+  function layout(count,minWidth=312) {
+    const w=Math.max(minWidth,84+count*55);
+    const dx=(w-80)/Math.max(1,count);
+    return {w,dx,center:i=>Math.round(40+(i+.5)*dx)};
+  }
+  function svg(people,minWidth=312) {
+    const {w,center}=layout(people.length,minWidth);
+    return svgFrame(w,96,room(w)+people.map((a,i)=>group(center(i),0,desk(a,i))).join(''));
+  }
+  // All coordinates are in the same pixel grid as the room and desk sprites.
+  // The HTML controls use this exact layout, including the centered last row.
+  function floor(people, compact) {
+    const cols=compact?2:Math.max(3,Math.ceil(people.length/2));
+    const stride=compact?105:100, w=compact?224:Math.max(390,cols*99+48);
+    const rows=Math.max(1,Math.ceil(people.length/cols)), h=rows*stride+17;
+    const dx=Math.floor((w-(compact?30:60))/cols);
+    const spots=people.map((a,i)=>{
+      const r=Math.floor(i/cols), count=Math.min(cols,people.length-r*cols);
+      return {x:Math.round(w/2+dx*(i%cols-(count-1)/2)), y:5+r*stride};
+    });
+    let scene=room(w,h);
+    // Side cabinets with pulls, trailing plants and stacked folders.
+    for(let r=1;r<rows;r++){
+      const y=r*stride+32;
+      for(const x of [6,w-29]){
+        scene+=rect(x,y,23,26,'#2c2537')+rect(x,y,22,23,ink)+rect(x+1,y+1,20,21,'#485575');
+        for(let k=0;k<2;k++)scene+=rect(x+2,y+4+8*k,18,7,'#637194')+rect(x+8,y+6+8*k,6,2,'#222f4a');
+        scene+=rect(x-1,y-2,24,5,ink)+rect(x,y-1,22,3,'#c68a71');
+        scene+=x===6?plant(x+2,y-14)+rect(x+13,y-5,8,3,cream):
+          rect(x+3,y-5,15,3,'#217e78')+rect(x+4,y-8,15,3,cream)+rect(x+2,y-10,14,2,'#d06a53');
+      }
+    }
+    spots.forEach(({x,y},i)=>{
+      const a=people[i], [light,dark]=uniforms[a.department]||uniforms.ops;
+      scene+=group(x,y,'<g opacity=".58">'+rect(-34,70,68,26,'#2c2332')+rect(-34,69,68,25,dark)+
+        rect(-33,70,66,23,light)+rect(-31,72,62,19,dark)+rect(-30,73,60,17,light)+
+        repeat(7,j=>rect(-36,71+j*3,2,2,cream)+rect(34,71+j*3,2,2,cream))+'</g>'+
+        desk(a,i));
+    });
+    return {w,h,dx,spots,markup:svgFrame(w,h,scene)};
+  }
+  function svgFrame(w,h,scene) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges" aria-hidden="true">
+      <style>
+      @media (prefers-reduced-motion: no-preference) {
+        .oc-signal{animation:oc-float 1.7s steps(2) infinite alternate}
+        .oc-eyes{animation:oc-blink 5s steps(1) infinite}
+        .oc-typing{animation:oc-type .3s steps(2) infinite alternate}
+      }
+      @keyframes oc-float{to{transform:translateY(-2px)}}
+      @keyframes oc-blink{97%{opacity:0}}
+      @keyframes oc-type{to{transform:translateY(-2px)}}
+      </style>`+scene+'</svg>';
+  }
+  function example(step=0,hire=false,width=390) {
+    const roles=['ops','legal','product','design','engineering','qa','marketing'];
+    if(hire)roles.push('qa');
+    return svg(roles.map((department,i)=>({department,name:department,
+      activity:step===6?'done':i===[0,2,3,2,5,2][step]?'approval':'idle'})),width);
+  }
+  // Only fixed strings and markup are used for the sample paper mockups.
+  function notebook(photo,zh=true) {
+    return '<div class="notebook'+(photo?' with-photo':'')+'"><b>'+
+      (zh?'星期五　·　小雨':'FRI　·　RAIN')+'</b>'+
+      (photo?'<span class="ticket">'+(zh?'夜场　19:30':'SHOW　19:30')+'</span>':'')+
+      '<span>'+(zh?'烤栗子摊又回来了。':'The chestnut cart is back.')+'</span></div>';
+  }
+  return {layout,svg,floor,example,avatar,notebook};
+})();
+if(typeof module==='object')module.exports=PixelOffice;
+/* office:end */
 const cases = /* sample:start */
 {
-  "00": {
-    "reviews": 2,
-    "team": 4,
-    "text": "# OpenCompany 首发文案\n\n## X\n\nOne brief. One budget. Drafts for two audiences. With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n把来回转发的工作交给 AI 团队\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？"
+  "0000": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
   },
-  "01": {
-    "reviews": 2,
-    "team": 5,
-    "text": "# OpenCompany 首发文案\n\n## X\n\nOne brief. One budget. Drafts for two audiences. With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n把来回转发的工作交给 AI 团队\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？\n\n## Alternative opening for X\n\nI gave OpenCompany its first assignment: write its own launch posts.\n\n备选标题 · 我把新产品的首发，交给了它自己的 AI 团队"
+  "0001": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
   },
-  "10": {
-    "reviews": 2,
-    "team": 4,
-    "text": "# OpenCompany 首发文案\n\n## X\n\nMy AI team just asked for a second editor. Should I say yes? With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n今天，AI 团队向我申请招人\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？"
+  "0010": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
   },
-  "11": {
-    "reviews": 2,
-    "team": 5,
-    "text": "# OpenCompany 首发文案\n\n## X\n\nMy AI team just asked for a second editor. Should I say yes? With OpenCompany, set a goal and a budget, review key decisions and get a draft you can use. What would you delegate first?\n\n## 小红书\n\n今天，AI 团队向我申请招人\n\n我给 OpenCompany 布置了一个任务，给自己写首发文案。产品定方向，编辑写初稿，审核检查有没有夸大功能。我只需要决定怎么讲这个故事，最后看稿。\n\n如果你也有一支 AI 团队，第一件事会交给它做什么？\n\n## Alternative opening for X\n\nI gave OpenCompany its first assignment: write its own launch posts.\n\n备选标题 · 我把新产品的首发，交给了它自己的 AI 团队"
+  "0011": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "0100": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "0101": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "0110": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "0111": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n只写今天，旧页只读。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1000": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1001": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1010": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1011": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一页横线纸，直接落笔。不用注册。不请求相册权限。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1100": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1101": {
+    "reviews": 3,
+    "team": 7,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板适配放到下一轮。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1110": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n读书会定向邀请，预算 $0。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
+  },
+  "1111": {
+    "reviews": 3,
+    "team": 8,
+    "text": "# 小满手帐 · 七天内测包\n\n## 01 产品与设计\n在月历点选过去的日期补写。一张方照片，下面留三行字。不用注册。照片仅复制到本机，拒绝授权后可写纯文字。\n样页 ｜ 星期五 · 小雨\n车站门口的烤栗子摊又回来了。这次老板记得我不吃太甜。\n\n## 02 开发交接\n以 entryDay 为本地唯一页键，正文与修改时间同事务写入。停笔 500 毫秒或切到后台时保存。失败时保留草稿，提示重试，不能显示“已保存”。\n\n## 03 回归测试\niPhone 和 iPad。23:59 打开，00:01 保存并重启，核对原页，今天不能有重复内容。平板分屏缩至 1/3，接键盘再旋转，检查末行和焦点。\n\n## 04 招募帖\n“最近有哪件小事，过了今天就怕自己忘了？我们想找 12 位朋友，用iPhone 和 iPad试写七天。可以只写一句。第七天聊十分钟，你写的内容不用给我们看。”\n仅存本机，换机不迁移。内测请用虚构内容。\n\n## 05 运营与财务\n社群置顶预算 $10，48 小时后复盘，满 12 人即撤下。首日看能否独立完成首篇，第三天问草稿有没有丢，第七天问哪一天不想再打开。只记录自愿反馈，出现一次丢稿就暂停招募并交开发排查。\n\n## 06 放行条件\n日期、离线重启与权限用例通过后，运营才可手动邀请。只收联系方式和系统版本，结束后删除联系表。模拟方案，未开发、发布或付款。"
   }
 }
 /* sample:end */;
-const get = id => document.getElementById(id);
-// The repository link is only offered on the project’s public Pages site.
+const get=id=>document.getElementById(id);
 if(location.origin==='https://danielqingz.github.io'){
   get('repo').href='https://github.com/danielqingz/OpenCompany';
   get('repo').hidden=false;
 }
-let zh = navigator.language.startsWith('zh');
-let choices = '';
-const t = (en, cn) => zh ? cn : en;
+let zh=navigator.language.startsWith('zh');
+let choices='';
+const t=(en,cn)=>zh?cn:en;
+function add(parent,tag,text,cls=''){
+  const child=document.createElement(tag);
+  child.textContent=text;
+  child.className=cls;
+  parent.append(child);
+  return child;
+}
 function draw(focus=false) {
   document.documentElement.lang=zh?'zh-CN':'en';
-  const step=choices.length, story=choices[0]==='1', hire=choices[1]==='1';
-  const output=cases[choices.slice(0,2).padEnd(2,'0')];
+  const step=choices.length, hire=choices[3]==='1', photo=choices[2]==='1';
+  const output=cases[choices.slice(1,5).padEnd(4,'0')];
+  const roster=[['ops','Operations','运营'],['legal','Legal','法务'],['product','Product','产品'],
+    ['design','Design','设计'],['engineering','iOS','开发'],['qa','QA','测试'],['marketing','Marketing','宣传']];
+  const actor=[0,2,3,2,5,2,0][step];
+  const [dept,en,cn]=roster[actor];
+  get('studio').innerHTML=PixelOffice.example(step,hire);
+  get('portrait').innerHTML=PixelOffice.avatar(dept,actor);
   const screen=[
-    [t('Product lead','产品负责人'),t('What should lead the post?','首发文案用什么开场？'),
-     t('A hiring request puts readers in your seat. A direct pitch shows them what they get.','招聘故事让读者体验一次决策。直接介绍成果，读者一眼就能看出产品用途。'),
-     t('Open with the hiring story','用招聘故事开场'),t('Lead with the deliverables','直接展示成果')],
-    [t('Editorial lead','编辑负责人'),t('Bring in a bilingual editor?','增加一位双语编辑吗？'),
-     t('The team has both drafts. An extra editor adds a second opening for each platform. This sample costs $0 either way.','两份初稿已完成。多一位编辑可以为两个平台分别提供备选开头。示例两种选择都免费。'),
-     t('Add an editor for alternatives','增员，补充备选开头'),t('Keep the current team','保留现有团队')],
-    [t('Final review','最终验收'),t('Would you sign off on this?','这份稿件可以验收吗？'),
-     t('Check both drafts. If you’re happy with them, sign off to download the copy. Nothing gets posted.','请核对两份文案。验收后可下载文稿，不会对外发布。'),
-     t('Accept both drafts','验收两份文稿'),t('Revisit the hiring decision','重新决定是否增员')],
-    [t('Accepted','已验收'),t('Your launch copy is ready.','首发文案已备好。'),
-     t('Two decisions shaped these drafts. Take a copy or try the other path to compare results.','两次决定改变了最终文案。下载文稿，或换一条路径比较结果。'),
-     t('Download Markdown','下载 Markdown 文稿'),t('Try another path','试试另一种选择')]
+    ['Ready to start with this team?','这 7 人这样分工，可以吗？',
+     'Seven days, twelve readers. A private journal with no account or streaks.','找 12 个人试写七天。打开就是一页纸，不用注册，也没有打卡排名。',
+     'Start work','确认开工','',''],
+    ['Can Sunday’s entry go on Friday’s page?','错过了周五，周日还能补写吗？',
+     '“I only get around to saving Friday’s ticket on Sunday.” Backdating adds a calendar. Today-only opens straight to the page.',
+     '“周日才有空把周五的演出票贴进本子里。” 补写要加一张月历；只写今天，打开就能记。',
+     'Allow backdating','允许补写','Today only','只写今天'],
+    ['Room for a ticket stub?','那张票根，要给它留个位置吗？',
+     'A photo needs local storage and permission. Ruled paper opens straight to the keyboard.',
+     '照片页要处理授权和本地空间，横线纸打开就能写。',
+     'Photo page','照片页','Ruled paper','横线纸'],
+    ['Include iPad in the beta?','这轮内测带上 iPad 吗？',
+     'A second tester can cover split view and keyboards. Without them, we’ll focus on iPhone.',
+     '小乔可以接手平板分屏和键盘遮挡测试。维持原班人马，这轮就只测手机。',
+     'Add a tester','加一位测试员','iPhone only','先测 iPhone'],
+    ['Set aside $10 for a pinned post?','拿 $10 试一次社群招募？',
+     'A journaling group offers a two-day placement. Or we can invite friends from the book club.',
+     '手帐社群可以置顶两天，也可以从读书会免费招募。仅模拟审批。',
+     'Approve $10','同意 $10 计划','Free invites','只用免费渠道'],
+    ['Approve the beta plan?','内测包可以交付了吗？',
+     'The team checked the copy and privacy notes. No invites have been sent.',
+     '测试和法务都看过了。招募帖还没发，回访不收日记原文。',
+     'Sign off','验收内测包','Revisit choices','重新决策'],
+    ['Beta plan approved','内测包已验收','','','Download Markdown','下载 Markdown','Start again','再试一次']
   ][step];
-  const text={
-    lang:zh?'English':'中文',
-    headline:t('Give your AI team its first brief.','给你的 AI 团队第一项任务。'),
-    brief:t('You’re the CEO. Your team is writing OpenCompany’s launch posts for X and Xiaohongshu.','你是 CEO。团队要给 OpenCompany 写一条 X 帖子和一篇小红书短文。'),
-    step:(step===3?'✓':('0'+(step+1)+' / 03'))+'   ·   '+screen[0],
-    question:screen[1],detail:screen[2],yes:screen[3],no:screen[4],
-    back:t('Go back','上一步'),reset:t('Start over','从头开始'),
-    preview:step===0?t('Opening options','开头预览'):step===1?t('Drafts','初稿'):t('Launch copy','首发稿'),
-    meta:output.team+t(' roles',' 个角色')+(step>=2?' · '+output.reviews+t(' reviews',' 次审核'):''),
-    effect:step===0?t('Pick an angle to see both posts.','选择方向后，查看两份初稿。'):
-      (story?t('Angle: hiring story.','方向 · 招聘故事。'):t('Angle: deliverables.','方向 · 直接展示成果。'))+
-      (step<2?'':hire?t(' Added two alternate openings.','新增两个备选开头。'):t(' Kept the two original drafts.','保留两份原稿。')),
-    disclosure:t('Prewritten sample from four offline runs. No live AI calls, charges or publishing.','来自四条离线流程的预设文稿。无实时模型调用，不收费、不发布。'),
-    repo:t('View on GitHub ↗','查看 GitHub ↗')
-  };
-  for(const [id,value] of Object.entries(text))get(id).textContent=value;
-  get('back').hidden=step!==1&&step!==2;
-  get('reset').hidden=step!==2;
-  document.querySelectorAll('.progress i').forEach((node,i)=>node.className=i<=step?'on':'');
-  const draft=get('draft');
-  draft.replaceChildren();
-  function add(tag,value){const node=document.createElement(tag);node.textContent=value;draft.append(node)}
-  if(step===0){
-    for(const key of ['10','00']){
-      add('strong',key==='10'?t('A  /  Story','A  /  故事'):t('B  /  Deliverables','B  /  成果'));
-      const blocks=cases[key].text.split('\n\n');
-      add('p',zh?blocks[4]:blocks[2].split(' With OpenCompany')[0]);
-    }
-  }else{
-    for(const block of output.text.split('\n\n').slice(1)){
-      add(block.startsWith('## ')?'strong':'p',block.replace(/^## /,''));
-    }
+  const values={headline:t('Dayleaf · Journal beta','小满手帐 · 首轮内测'),lang:zh?'English':'中文',
+    team:t('Team','组队'),angle:t('Product','产品'),testing:t('Beta','内测'),signoff:t('Review','验收'),
+    speaker:t(en,cn),question:t(screen[0],screen[1]),detail:t(screen[2],screen[3]),
+    yes:t(screen[4],screen[5]),no:t(screen[6],screen[7]),back:t('Back','上一步'),reset:t('Reset','重来'),
+    disclosure:t('Offline simulation. No calls, payments or posts.','离线模拟，不调用模型、不付款、不发帖。')};
+  for(const [id,value] of Object.entries(values))get(id).textContent=value;
+  const phase=[0,1,1,2,2,3,4][step];
+  ['team','angle','testing','signoff'].forEach((id,i)=>{
+    get(id).className=i<phase?'past':i===phase?'current':'';
+    get(id).setAttribute('aria-current',i===phase?'step':'false');
+  });
+  get('back').hidden=!step||step===6;
+  get('reset').hidden=step<2||step>=5;
+  get('no').hidden=step===0;
+  get('yes').className='choice primary';
+  document.querySelector('.actions').className=step===2?'actions layouts':'actions';
+  const evidence=get('evidence');
+  evidence.replaceChildren();
+  evidence.className=step===0?'roles':step===2?'notebooks':'';
+  function note(author,text){
+    const line=add(evidence,'p','');
+    add(line,'b',author+'　');
+    add(line,'span',text);
   }
-  if(focus)get('question').focus();
+  if(!step){
+    const jobs=[['Schedule','协调内测'],['Privacy','隐私终审'],['Scope','产品范围'],['Paper layouts','内页排版'],
+      ['Offline drafts','离线存储'],['Midnight saves','跨日测试'],['Recruitment','招募文案']];
+    roster.forEach((r,i)=>note(t(r[1],r[2]),t(...jobs[i])));
+  }
+  if(step===2)evidence.innerHTML=PixelOffice.notebook(true,zh)+PixelOffice.notebook(false,zh);
+  if(step===3){
+    note(t('QA → iOS','测试 → 开发'),t('I typed at 23:59. Autosave put the draft on tomorrow’s page.','23:59 写的“末班车”，00:01 自动保存后跑到了新的一页。'));
+    note(t('iOS → QA','开发 → 测试'),t('Save against the date the page opened. Retest passed.','改用打开时的页日期保存。复测通过。'));
+  }
+  if(step===4){
+    note(t('Marketing → iOS','宣传 → 开发'),t('Can we promise automatic backup?','招募帖能承诺自动备份吗？'));
+    note(t('iOS → Marketing','开发 → 宣传'),t('No. Stored on this device only.','不能。只存本机，换机不迁移。'));
+    note(t('Marketing','宣传'),t('Removed that line. We’ll ask for invented entries.','已经删掉了，改成请大家用虚构内容试写。'));
+  }
+  const draft=get('draft');
+  draft.hidden=step<5;
+  draft.replaceChildren();
+  if(step>=5){
+    const devices=hire?'iPhone and iPad':'iPhone';
+    const english=[
+      ['01 Product',choices[1]==='1'?'Allow entries on past dates via the calendar.':'Today only. Past entries are read-only.'],
+      ['02 Design',photo?'One optional photo with a plain text fallback.':'Ruled paper. No photo access.'],
+      ['03 Engineering','Use the date set when opening the page. Save after 500 ms or when backgrounded. Keep drafts on errors.'],
+      ['04 QA',devices+'. Start at 23:59, save at 00:01, reopen and check the original date.'+(hire?' Rotate in split view with a keyboard.':'')],
+      ['05 Recruitment','“What small thing might you forget by tomorrow? Write a line a day for seven days. We won’t ask to read it.” '+(choices[4]==='1'?'Proposed $10 placement for 48 hours.':'Free book club invitations.')],
+      ['06 Operations','Invite 12 people. Check first entries, ask about drafts on day three, interview on day seven. Stop on any loss. Local only. Use fictional entries. No payments or posts.']
+    ];
+    const sections=zh?output.text.split('\n## ').slice(1).map(x=>[x.split('\n')[0],x.slice(x.indexOf('\n')+1)]):english;
+    for(const [name,body] of sections){
+      const part=add(draft,'article','');
+      add(part,'h3',name);
+      add(part,'p',body);
+    }
+    draft.file=zh?output.text:'# Dayleaf · Beta plan\n\n'+sections.map(([name,body])=>'## '+name+'\n'+body).join('\n\n');
+  }
+  if(focus)get('question').focus({preventScroll:true});
 }
 get('yes').onclick=()=>{
-  if(choices.length<3){choices+='1';draw(true);return}
-  const url=URL.createObjectURL(new Blob([cases[choices.slice(0,2)].text],{type:'text/markdown;charset=utf-8'}));
+  if(choices.length<6){choices+='1';draw(true);return;}
+  const url=URL.createObjectURL(new Blob([get('draft').file],{type:'text/markdown;charset=utf-8'}));
   const a=document.createElement('a');
-  a.href=url;a.download='OpenCompany-sample.md';a.click();
+  a.href=url;a.download='Dayleaf-beta.md';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
 get('no').onclick=()=>{
-  choices=choices.length===3?'':choices.length===2?choices.slice(0,1):choices+'0';
+  choices=choices.length===6?'':choices.length===5?'1':choices+'0';
   draw(true);
 };
 get('back').onclick=()=>{choices=choices.slice(0,-1);draw(true)};
 get('reset').onclick=()=>{choices='';draw(true)};
-get('lang').onclick=()=>{zh=!zh;draw()};
+get('language').onclick=()=>{zh=!zh;draw()};
 draw();
 </script>
 </body>
