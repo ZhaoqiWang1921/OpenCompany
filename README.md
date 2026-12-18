@@ -1,66 +1,79 @@
 <h1 align="center"><img src="assets/readme/mark.svg" width="34" alt=""> OpenCompany</h1>
 
-<p align="center"><strong>Give your AI team a goal and a budget. You make the calls.</strong></p>
+<p align="center"><strong>Run a team of AI agents from a pixel office. You’re the CEO.</strong></p>
 
 <p align="center">
-  English · <a href="README.zh-CN.md">简体中文</a>
-</p>
-
-<p align="center">
-  <a href="#quick-start"><strong>Run locally</strong></a> ·
-  <a href="TODO.md">Roadmap</a> ·
+  <a href="README.zh-CN.md">简体中文</a> &nbsp; / &nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp; / &nbsp;
+  <a href="#bring-an-existing-project">Bring a project</a> &nbsp; / &nbsp;
+  <a href="TODO.md">Roadmap</a> &nbsp; / &nbsp;
   <a href="LICENSE">MIT</a>
 </p>
 
-<img src="assets/readme/team.webp" alt="An AI team brings a proposal to the CEO for approval" width="100%">
+<img src="assets/readme/night-office.svg" width="100%" alt="Pixel office illustration with five agents. Two are waiting for decisions while the others work and review drafts.">
 
-You're the CEO of a small AI team. Give OpenCompany a writing brief and an operations lead assigns the work. While the agents draft and review, you decide when to change direction, add a teammate or approve the final copy.
+Your designer wants to change the layout. Marketing wants $10 for a test campaign. Open either request, read the proposal and make a call. Independent work keeps moving while you decide.
 
-**Local alpha** · Text projects · Chinese workspace
+OpenCompany runs locally. Give it a goal, a budget and one or more models. The lead proposes a team, assigns models to roles and waits for your approval. You can start from a blank page or hand over an existing project.
+
+**Alpha** — The interface is in Chinese. A paid planning call has succeeded. A full paid run through sign-off and live provider tools still need verification.
 
 ## Quick start
 
-On macOS or Linux, install Python 3.10+ and run this command from the project folder.
+You need Python 3.10+ and either a provider API key or a local model already running in Ollama. The app uses the Python standard library.
 
 ```sh
+git clone https://github.com/danielqingz/OpenCompany.git
+cd OpenCompany
 python3 -m opencompany --open
 ```
 
-On macOS you can also double-click `OpenCompany.command`. The server uses the Python standard library. Keep the terminal open while you work. Press Ctrl+C to stop it.
+On Windows, use `py -3 -m opencompany --open` for the last command. On macOS, you can also double-click [OpenCompany.command](OpenCompany.command). Keep the terminal open. If the browser doesn’t open, go to [127.0.0.1:8741](http://127.0.0.1:8741/). Press Ctrl+C to stop the server.
 
-Open the [local workspace](http://127.0.0.1:8741/).
+### Your first milestone
 
-1. Name the company, enter a brief and choose **下一步**. Pick 4–9 agents including the operations lead and legal reviewer. HR and finance rules take no seats.
-2. Set a USD budget. Choose a model and enter its key on each row, up to eight connections. The info button shows prices and data handling.
-3. Click **生成分工**. The first model proposes assignments. Approve the plan or request changes before workers begin. Both planning and replanning use the model budget.
-4. Click a speech bubble to read a proposal and its source draft. Answer requests in any order while independent work continues. Click a desk without a bubble to see that person's work. Click the company name to rename it or view the brief.
-5. Download the accepted Markdown and project summary. Open **项目记录** to revisit earlier work.
+Try this small brief with one model, four agents and tools off. If you leave the milestone blank, the team works directly on the long-term goal.
 
-[Supported platforms and prices](docs/RUNTIME.md#模型平台与价格). Chat subscriptions do not cover API usage. Paid end-to-end runs are still awaiting validation.
-
-> Write an English X post, a Chinese Xiaohongshu post and a pre-launch checklist for OpenCompany. Focus on how indie developers can review drafts and control model spending. OpenCompany assigns work, requests approval for extra budget and lets me return a draft with comments. Leave out unverified numbers. Save everything as drafts.
-
-| The team handles | You decide |
+| Field | Example |
 | --- | --- |
-| The operations lead assigns work. Up to three agents can work in parallel. | Review the roster and assignments before work starts. |
-| Agents flag changes to scope, design, staffing or budget when needed. | Accept a proposal, keep the original direction or write your own. Approve or decline budget increases. |
-| Finance estimates spend and picks models, HR approves routine hires, legal reviews privacy and policy. | Only the exceptions: a plan over budget, a hire over headcount or at senior level, personal data in the brief, a risk legal wants you to accept. |
-| A separate reviewer checks the draft and reviews revisions. | Return it with specific feedback or accept it for download. Check facts before sharing. |
+| 公司名称 / Company | Night Shelf |
+| 长期目标 / Long-term goal | Help our neighborhood book club welcome first-time readers. |
+| 第一个里程碑 / First milestone | Write a 100-word invitation and a 60-minute agenda in English. Leave the venue and date blank. |
 
-### Costs and privacy
+1. **Set up the team.** Click **下一步**. Choose 4–9 agents, including the lead and legal reviewer. Enter a USD budget and connect a model. For Ollama, select **Ollama（本机）** and enter the installed model ID.
+2. **Review the assignments.** Click **生成分工**. The first model plans the work and can match models to roles based on difficulty and cost. Check each role, task, model and rate. Choose **确认开工** to start or **重新分工** with feedback. Planning and replanning both use tokens.
+3. **Make decisions at the desks.** Click a speech bubble to inspect a request or a desk to see the work. Up to three agents can work in parallel. For design and direction changes, you can accept the proposal, keep the original or write your own alternative.
+4. **Review the result.** If reviewers still have concerns after two automatic revisions, you’ll see them alongside the draft. Choose **退回修改** to request changes or **验收并完成** to sign off. Download the Markdown and an optional English summary of usage and costs.
 
-- **Budget.** The workspace reserves funds before each model call and estimates cost from returned usage and configured text rates. The provider's bill may differ. Pausing or stopping leaves in-flight calls active. Unconfirmed charges stay reserved. Retrying can incur another charge.
-- **Data.** Keep this single-user server local. Projects and decisions are stored in plaintext SQLite. The API key stays in process memory and must be re-entered after restart. Live briefs, feedback and handoffs go to the model platform each teammate uses. Keep sensitive information out of those fields.
-- **External actions.** The team produces text. It cannot browse the web, execute generated code, publish, pay or buy ads. Approving an external action only records your decision and leaves the model budget unchanged.
+## Bring an existing project
 
-## Development
+Open **接手已有的产品** before starting. Paste notes, select UTF-8 text files, a folder or a ZIP, or enter a **public GitHub repository** URL such as `https://github.com/danielqingz/OpenCompany`. Try asking the team to write a first-run guide from the repository and flag any steps it could not verify.
 
-[Roadmap & contributions](TODO.md) · [Runtime](docs/RUNTIME.md) · [Changelog](CHANGELOG.md)
+The local server downloads the default branch. Review the estimated calls, cost and skipped files before authorizing the model to read the material. Edit the one-page brief and choose **采用简报** to share it with the team.
 
-Run the checks with Python and Node.js 22. They use mock models and a temporary local HTTP port.
+Start with a few relevant files. Reading is limited to 12 chunks per milestone. Long documents may be truncated and excess files skipped. Agents work from the approved brief. PDF and private repository imports are unsupported.
 
-```sh
-./check.sh
-```
+## Keep the company running
 
-If local ports are blocked, `./check.sh --no-listen` skips the socket test and retains in-memory HTTP checks.
+| Where | What you can do |
+| --- | --- |
+| **目标** / Goals | Edit the current milestone, add files for the next one and queue future work. After sign-off, set the next budget and click **开始下一个里程碑**. |
+| **团队** / Team | Add a specialist or change an idle agent’s model. Connect up to eight models at setup. Later rows with the same provider and endpoint can reuse the first key by leaving the key field blank. |
+| **薪资** / Pay | See estimated API spend by task, including tool charges. The rates on the assignment card are USD per million input and output tokens. |
+| **高级** / Advanced | Edit the company charter and five procedures for staffing, execution, review, delivery and legal review. Saved rules apply to future calls across local projects. |
+
+Each milestone has its own budget and history. The next one inherits the model connections, team size, tool setting, approved brief and excerpts from the last three accepted milestones. The lead proposes a fresh roster for your approval.
+
+## Costs and privacy
+
+- **Tools are off by default.** The optional OpenAI and Anthropic integrations can request web research and code execution in provider-hosted sandboxes. A single tool-enabled task can require more than the default $0.25 budget. Actual tool costs can exceed the reservation. The budget is **not a hard billing cap**.
+- **Check your provider bill.** Estimates use configured rates. In-flight calls can still incur charges after you pause or stop. Retrying can incur another charge. Approval of a publishing or advertising proposal only records your decision. OpenCompany does not post, buy ads or transfer money.
+- **Keep the server private.** Projects, source material and decisions are stored in plaintext SQLite. API keys stay in process memory and may remain there between milestones. Restarting clears them. Remote models receive the context for their tasks, including approved material and feedback. Remove secrets before importing files.
+
+## Contributing
+
+Small pull requests are welcome. Fork the repository, create a branch and describe how to reproduce or verify your change. For UI work, include a screenshot with sensitive details removed.
+
+Run `./check.sh` with Python and Node.js 22 in a POSIX shell. Tests use mock providers and a temporary local port. Use `./check.sh --no-listen` where listening is blocked.
+
+[Runtime guide (Chinese)](docs/RUNTIME.md) / [Changelog](CHANGELOG.md) / [MIT license](LICENSE)
