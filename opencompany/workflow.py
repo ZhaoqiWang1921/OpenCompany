@@ -20,11 +20,13 @@ When mission is present it is the company's long-term goal and goal is the curre
 complete this milestone in service of the mission. earlier_milestones are finished. Build on them
 without redoing them. later_milestones are planned for later and out of scope now."""
 PLAN = """You are the founding COO. For the user's goal return
-{"agents":[{"id":"short_id","name":"short role name","department":"product|engineering|design|qa|data|legal|finance|marketing|hr|ops","tier":"standard|senior"}],
+{"agents":[{"id":"short_id","name":"short role name","department":"product|engineering|design|qa|data|legal|finance|marketing|hr|ops","tier":"standard|senior","model":"an id from models"}],
 "tasks":[{"id":"short_id","title":"brief title","agent":"short_id","instruction":"concrete internal deliverable","deps":["only earlier task IDs"],"review":false}]}.
 When worker_count is given return EXACTLY worker_count agents. The COO and legal already have
 their own seats and must never appear in agents. Otherwise use 2–7 workers.
-Choose roles and the number per department for THIS brief. Use 14 tasks at most. Launch independent departments together (deps=[]). Prefer two or three parallel
+Choose roles and the number per department for THIS brief. Use 14 tasks at most.
+When models is given it lists every model the CEO connected, with its price per million tokens.
+Give each worker the one that fits the difficulty of their tasks. Without models omit model. Launch independent departments together (deps=[]). Prefer two or three parallel
 workstreams when possible. Only add dependencies for inputs a worker actually needs,
 never just to impose an order. Hand off tangible work for review and integration.
 If staffing is lean, use 2–3 workers, standard only. Every worker needs a job.
@@ -111,8 +113,13 @@ def task(id_, title, owner, instruction, deps, review=False, round_=0, gate=None
                 review=review, revision=round_, gate=gate, status="waiting" if gate else "queued")
 
 
-def parse_plan(value, staffing="auto", conn=None, worker_count=None):
+def parse_plan(value, staffing="auto", conn=None, worker_count=None, pool=()):
     conn = conn or connection("c1")
+    offered = {c["id"]: c for c in pool}
+
+    def placed(r):  # The planner's pick when it names a connected model, else the planner's own.
+        pick = r.get("model")
+        return offered.get(pick, conn) if isinstance(pick, str) else conn
     people, jobs = value["agents"], value["tasks"]
     if not isinstance(people, list) or not 2 <= len(people) <= (3 if staffing == "lean" else 7):
         raise ValueError("首批员工数量不合规")
@@ -120,8 +127,9 @@ def parse_plan(value, staffing="auto", conn=None, worker_count=None):
         raise ValueError(f"负责人应安排 {worker_count} 个业务岗位")
     if not isinstance(jobs, list) or not len(people) <= len(jobs) <= 14:
         raise ValueError("任务数量不合规")
-    agents = {a["id"]: a for a in (agent(
-        r["id"], r["name"], r["department"], r["tier"], conn) for r in people)}
+    agents = {a["id"]: a for a in (dict(agent(
+        r["id"], r["name"], r["department"], r["tier"], placed(r)), chosen=placed(r) is not conn or r.get("model") == conn["id"])
+        for r in people)}
     if len(agents) != len(people) or "coo" in agents or "legal" in agents:
         raise ValueError("重复的员工")
     if staffing == "lean" and any(a["tier"] != "standard" for a in agents.values()):

@@ -84,7 +84,7 @@ class OfficeTest(unittest.TestCase):
         c = self.company()
         c.start(GOAL, TEST_KEY, "0.05", office=True)
         pending = self.run_until_waiting(c)
-        self.assertEqual((pending[0]["kind"], pending[0]["title"]), ("budget", "计划超出预算"))
+        self.assertEqual((pending[0]["kind"], pending[0]["title"]), ("budget", "计划超出薪资预算"))
         self.assertIn("资深岗位改用常规模型", pending[0]["detail"])
         c.decide(pending[0]["id"], False)
         self.assertEqual({a["tier"] for a in c.state["agents"]}, {"standard"})

@@ -168,7 +168,7 @@ class Library:
         estimate_usd = (len(packed) + 1) * reserve_for(self.tier(coo)) // 2
         found = personal("\n".join(d["text"] for d in docs))
         notes = [f'收到 {len(docs)} 个文件，约 {sum(len(d["text"]) for d in docs):,} 字。'
-                 f'读完需要 {len(packed) + 1} 次模型调用，财务估算 {usd(estimate_usd)}。']
+                 f'读完需要 {len(packed) + 1} 次模型调用，财务估算薪资 {usd(estimate_usd)}。']
         if left:
             notes.append(f"资料太多，这次先读文档和靠前的 {len(docs) - len(left)} 个文件，其余 {len(left)} 个不读。")
         if skipped:

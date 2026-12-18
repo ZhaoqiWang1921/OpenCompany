@@ -285,8 +285,11 @@ class Company(BackOffice, Library):
             secret = opts.pop("key", "")
             try:
                 conn = connection(f"c{pos}", **opts)
+                # A second model from the same platform may leave the key blank and share the first one.
+                shared = next((keys[c["id"]] for c in pool if c["platform"] == conn["platform"]
+                               and c["base_url"] == conn["base_url"] and c["id"] in keys), "")
                 if not conn["keyless"] or secret:
-                    keys[conn["id"]] = api_key(secret)
+                    keys[conn["id"]] = api_key(secret or shared)
             except ValueError as exc:
                 raise ValueError(f"第 {pos} 个模型，{exc}") from exc
             pool.append(conn)
@@ -782,7 +785,7 @@ class Company(BackOffice, Library):
                     t["status"] = "failed"
                     self.event("failed", "预算不足且审批数量已达上限", t)
                     continue
-                self.inbox("budget", "增加模型预算", f'{t["title"]}需要新的费用预留。',
+                self.inbox("budget", "追加薪资预算", f'{t["title"]}开工前要预留薪资，现有预算不够。',
                            t["id"], amount=shortage, blocking_task=t["id"])
                 pending.add(t["id"])
                 continue
@@ -865,6 +868,11 @@ class Company(BackOffice, Library):
             data["material"] = self.material_for(t) if t["intake"] != "brief" else ""
         if self.firm.get("brief"):
             data["company_brief"] = self.firm["brief"]
+        if t["id"] == "plan" and len(r["connections"]) > 1:
+            data["models"] = [dict(id=c["id"], name=c["name"] + " " + c["tiers"]["senior"]["model"],
+                                   input_usd_per_million=c["tiers"]["senior"]["input_rate"] / 100,
+                                   output_usd_per_million=c["tiers"]["senior"]["output_rate"] / 100)
+                              for c in r["connections"] if self.has_key(c)]
         if t["id"] == "plan" and r.get("team_size"):
             data.update(team_size=r["team_size"], worker_count=r["team_size"] - 2)
         if t.get("consultation"):
@@ -947,10 +955,14 @@ class Company(BackOffice, Library):
                 self.event("failed", f"分工人数不符。需要 {count-2} 个业务岗位，可让负责人重试。", t)
                 return
             people, jobs = parse_plan(value, r.get("staffing", "auto"), pool[0],
-                                      count - 2 if count else None)
+                                      count - 2 if count else None, pool)
+            chosen = [member for member in people if member.pop("chosen")]
+            for member in chosen:  # The planner matched this model to the work. Finance leaves it alone.
+                member["pinned"] = True
             if self.planning():
-                # The first account plans. Place workers, then legal, across the selected pool.
-                for n, member in enumerate(people + [a for a in self.state["agents"] if a.get("office")], 1):
+                # Anyone the planner did not place is spread across the selected pool, legal included.
+                rest = [m for m in people if m not in chosen] + [a for a in self.state["agents"] if a.get("office")]
+                for n, member in enumerate(rest, 1):
                     member.update(agent(member["id"], member["name"], member["department"],
                                         member["tier"], pool[n % len(pool)]))
             self.state["agents"].extend(people)

@@ -56,13 +56,13 @@
           <summary>团队设置</summary>
           <div class="fields">
             <label>初始人数<select id="staffing" aria-describedby="team-hint"><option value="4">4 人</option><option value="5">5 人</option><option value="6" selected>6 人</option><option value="7">7 人</option><option value="8">8 人</option><option value="9">9 人</option></select></label>
-            <label>预算上限 ($)<input id="budget" type="text" inputmode="decimal" value="0.25" required></label>
+            <label>薪资预算 ($)<input id="budget" type="text" inputmode="decimal" value="0.25" required></label>
           </div>
           <p class="hint" id="team-hint"></p>
           <div id="api"></div>
           <button type="button" id="add-api">＋ 添加模型</button>
           <label class="check"><input type="checkbox" id="tools"> 允许联网查资料、在平台沙箱里运行代码</label>
-          <p class="hint">仅 OpenAI 和 Anthropic 的成员可用，在平台一侧执行，费用明显更高。</p>
+          <p class="hint">仅 OpenAI 和 Anthropic 的成员可用，在平台一侧执行，薪资明显更高。</p>
         </details>
         <div class="launch-actions">
           <button id="start-button" type="submit" class="primary">下一步</button>
@@ -78,7 +78,7 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button></h1>
         <p id="totals"></p>
-        <progress aria-label="预算使用比例" id="meter" max="1" hidden></progress></div>
+        <progress aria-label="薪资预算使用比例" id="meter" max="1" hidden></progress></div>
       <div class="actions">
         <button id="pause">暂停</button>
         <div id="resume-keys"></div>

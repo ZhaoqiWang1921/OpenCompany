@@ -88,8 +88,8 @@ class BackOffice:
         if need <= free or len(self.state["inbox"]) >= MAX_INBOX:
             return
         seniors = any(a["tier"] == "senior" for a in self.movable())
-        self.inbox("budget", "计划超出预算",
-                   f"财务估算后续还需 {usd(need)}，可用 {usd(free)}。批准则追加 {usd(need - free)}。" +
+        self.inbox("budget", "计划超出薪资预算",
+                   f"财务估算后续薪资还需 {usd(need)}，可用 {usd(free)}。批准则追加 {usd(need - free)}。" +
                    ("不批准则资深岗位改用常规模型。" if seniors else "不批准则照常执行，不够时再请示。"),
                    None, amount=need - free, plan=True)
 
@@ -107,7 +107,7 @@ class BackOffice:
         return [reason for reason, hit in (
             ("超出编制", workers >= (r["team_size"] - 2 if r.get("team_size") else HEADCOUNT[r.get("staffing", "auto")])),
             ("申请资深模型", candidate["tier"] != "standard"),
-            ("超出预算", self.outlook(first_task) > self.free()),
+            ("超出薪资预算", self.outlook(first_task) > self.free()),
             ("任务数已满", len(self.state["tasks"]) >= MAX_TASKS)) if hit]
 
     # Legal: personal data on the way in, privacy and policy on the way out.

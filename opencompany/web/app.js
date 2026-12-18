@@ -5,9 +5,9 @@ const labels = {
   completed:'已完成', failed:'失败', queued:'待执行', done:'已完成', cancelled:'已取消',
   skipped:'已跳过', stopped:'已结束', pending:'待批', approved:'已批准', rejected:'已拒绝',
   accepted:'已验收', superseded:'已替换', draft:'工作稿', acceptance:'验收',
-  team:'分工',intake:'资料',brief:'简报',direction:'方向', design:'设计', hire:'招聘', budget:'模型预算', publish:'发布',
+  team:'分工',intake:'资料',brief:'简报',direction:'方向', design:'设计', hire:'招聘', budget:'薪资预算', publish:'发布',
   external_spend:'外部支出', standard:'常规', senior:'资深', idle:'待命', working:'工作中',
-  review:'审核中', approval:'等你决定', reserved:'已预留', uncertain:'费用待确认', settled:'已结算',
+  review:'审核中', approval:'等你决定', reserved:'已预留', uncertain:'薪资待确认', settled:'已结算',
   product:'产品', engineering:'工程', qa:'测试', data:'数据', legal:'法务', finance:'财务',
   marketing:'市场', hr:'人事', ops:'运营'
 };
@@ -86,7 +86,7 @@ function projectSummary(s) {
 function summaryView(s) {
   const d=elem('details','','lineitem');
   const text=projectSummary(s);
-  d.append(elem('summary','英文摘要'),elem('small','仅含统计和费用'),
+  d.append(elem('summary','英文摘要'),elem('small','仅含统计和薪资'),
            elem('pre',text),button('下载摘要',()=>downloadMarkdown(text,'OpenCompany-summary.md')));
   return d;
 }
@@ -97,7 +97,7 @@ function decision(i,s) {
   const source=s.artifacts.find(a=>a.task===i.source);
   const detail=[
     i.detail, !sample && i.instruction && i.instruction!==i.detail && '拟执行　'+i.instruction,
-    !sample && i.candidate && i.candidate.name+'（'+label(i.candidate.tier)+'）首项预留 '+usd(i.reserve),
+    !sample && i.candidate && i.candidate.name+'（'+label(i.candidate.tier)+'）首项任务预留薪资 '+usd(i.reserve),
     Number.isFinite(i.amount) && '金额 '+usd(i.amount),
     i.legal && '法务　'+i.legal,
     i.concerns && '保留意见　'+i.concerns,
@@ -124,7 +124,11 @@ function decision(i,s) {
       const text=elem('div',a.name);
       text.append(elem('small',job||(a.office?'终审与隐私检查':'组队与协调')));
       line.append(icon,text);
-      if(!sample)line.append(elem('small',a.model+' ('+a.provider+')'));
+      if(!sample){
+        // What hiring this member costs: the model's rate for reading and for writing.
+        const pay=s.run.connections?.find(c=>c.id===a.provider)?.tiers?.[a.tier];
+        line.append(elem('small',a.model+(pay?'　薪资 $'+pay.input_rate/100+' / $'+pay.output_rate/100:'')));
+      }
       duties.append(line);
     }
     n.append(duties);
@@ -187,14 +191,14 @@ function decision(i,s) {
 function apiFields(initial='openai',remove=null) {
   const node=elem('div','','api'), platform=elem('select'), key=elem('input'), url=elem('input'),
         model=elem('input'), pick=elem('select'), input=elem('input'), output=elem('input'),
-        info=elem('div','','api-info'), link=elem('a','官方价格'), tools=elem('div','','api-tools');
+        info=elem('div','','api-info'), link=elem('a','官方定价'), tools=elem('div','','api-tools');
   key.type='password';
   key.autocomplete='off';
   key.placeholder='API Key';
   url.placeholder='接口地址 https://…/v1';
   model.placeholder='模型 ID';
-  input.placeholder='输入 $ / 百万 tokens';
-  output.placeholder='输出 $ / 百万 tokens';
+  input.placeholder='薪资：读 $ / 百万 tokens';
+  output.placeholder='薪资：写 $ / 百万 tokens';
   platform.setAttribute('aria-label','模型平台');
   pick.setAttribute('aria-label','选择模型');
   for(const field of [key,url,model,input,output])field.setAttribute('aria-label',field.placeholder);
@@ -204,7 +208,7 @@ function apiFields(initial='openai',remove=null) {
     info.hidden=!info.hidden;
     toggle.setAttribute('aria-expanded',String(!info.hidden));
   },'info-button');
-  toggle.title='价格与隐私';
+  toggle.title='薪资与隐私';
   toggle.setAttribute('aria-label',toggle.title);
   toggle.setAttribute('aria-expanded','false');
   info.hidden=true;
@@ -219,7 +223,7 @@ function apiFields(initial='openai',remove=null) {
   function pricing(){
     const p=current(), m=p.models.find(x=>x.model===pick.value);
     info.replaceChildren();
-    if(m)info.append(elem('span','每百万 tokens　输入 $'+m.input+' / 输出 $'+m.output));
+    if(m)info.append(elem('span','薪资　读 $'+m.input+' / 写 $'+m.output+'　每百万 tokens'));
     if(p.pricing){link.href=p.pricing;info.append(link);}
     info.append(elem('p',p.free?'本机运行，无需密钥。':'密钥不落盘，材料发给所选平台。'));
   }
@@ -592,7 +596,7 @@ function render(s) {
     icon.innerHTML=PixelOffice.avatar(a.department,office.indexOf(a));
     person.append(icon,details,elem('small',a.assignment||label(a.activity),a.activity==='idle'?'':a.activity==='failed'?'alert':'active'));
     const choosing=editable&&a.activity!=='working'&&a.activity!=='review';
-    if(!sample)details.append(elem('small',(choosing?'':(a.model||label(a.tier))+'  ')+usd(spent)));
+    if(!sample)details.append(elem('small',(choosing?'':(a.model||label(a.tier))+'  ')+'已付 '+usd(spent)));
     if(choosing){
       const pick=elem('select');
       pick.append(...modelOptions(s,a.provider+'|'+a.tier));
@@ -614,7 +618,7 @@ function render(s) {
   sectionTitle('tasks-title','任务',s.tasks.filter(t=>t.status==='done').length+'/'+s.tasks.length);
   sectionTitle('artifacts-title','底稿',drafts.length);
   sectionTitle('decisions-title','决策',decided.length);
-  sectionTitle('ledger-title','费用',usd(r.spent));
+  sectionTitle('ledger-title','薪资',usd(r.spent));
   list('tasks',s.tasks,t=>statusRow(t.title,label(t.status),staff.get(t.agent)||t.agent),'暂无任务');
   list('artifacts',drafts.reverse(),a=>documentView(a),'尚无文稿');
   list('decisions',decided.reverse(),
@@ -622,7 +626,7 @@ function render(s) {
   list('memory',s.memory||[],m=>row(title(m.task),m.text),'暂无笔记');
   list('events',s.events.slice().reverse(),e=>row(e.at?.slice(11,19)+' UTC',e.detail),'暂无记录');
   list('ledger',s.ledger.slice().reverse(),l=>statusRow(title(l.task),label(l.status),
-    (l.model?l.model+'  ':'')+'输入 '+(l.input??'—')+' / 输出 '+(l.output??'—')+' tokens  '+(l.tools?'工具 '+usd(l.tools)+'  ':'')+usd(l.cost)),'暂无费用');
+    (l.model?l.model+'  ':'')+'输入 '+(l.input??'—')+' / 输出 '+(l.output??'—')+' tokens  '+(l.tools?'工具 '+usd(l.tools)+'  ':'')+usd(l.cost)),'还没有发过薪资');
   }
 }
 async function request(path,body) {
@@ -675,11 +679,11 @@ $('start').onsubmit=async e=>{
   for(const [i,c] of connections.entries()){
     const p=platforms[c.platform];
     const error=!p?'请等待模型加载':!c.model?'请选择模型':p.needs_url&&!c.base_url?'请填写接口地址':
-      !p.free&&!c.base_url?.startsWith('http://')&&!c.key?'请填写 API Key':'';
+      !p.free&&!c.base_url?.startsWith('http://')&&!c.key&&!connections.slice(0,i).some(x=>x.platform===c.platform&&x.key)?'请填写 API Key':'';
     if(error){$('feedback').textContent='第 '+(i+1)+' 行，'+error;return;}
   }
   const names=accounts.map((a,i)=>a.name()+'  '+connections[i].model);
-  if(!confirm('用 '+names[0]+' 生成分工？\n预算上限 $'+fields.budget+
+  if(!confirm('用 '+names[0]+' 生成分工？\n薪资预算 $'+fields.budget+
     (names.length>1?'\n其他模型：'+names.slice(1).join('、'):'')))return;
   const materials=await handoverUploads();
   if(materials.length)fields.materials=materials;
@@ -701,7 +705,7 @@ $('stop').onclick=()=>{
   if(confirm('结束后将停止派发，保留已有成果。在途调用仍会结算。'))action('/control',{action:'stop'});
 };
 for(const name of ['retry','resume'])$(name).onclick=()=>{
-  if(name==='retry'&&!confirm('重试可能产生新费用。原来未确认的费用仍会保留。'))return;
+  if(name==='retry'&&!confirm('重试会再付一次薪资。原来未确认的那笔仍会保留。'))return;
   const body={action:name}, keys={};
   for(const field of $('resume-keys').children){
     const box=field.children[0], value=box.value.trim();
@@ -833,7 +837,7 @@ function goalsView(s) {
       const budget=elem('input');
       budget.value=String(r.budget/1e6);
       budget.inputMode='decimal';
-      budget.setAttribute?.('aria-label','下一个里程碑的预算（美元）');
+      budget.setAttribute?.('aria-label','下一个里程碑的薪资预算（美元）');
       actions.append(budget,button('开始下一个里程碑',async()=>{
         const next=read();
         if(!next.backlog.length){add('').focus?.();return;}
