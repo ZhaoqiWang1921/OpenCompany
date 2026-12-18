@@ -1,26 +1,139 @@
-<h1 align="center"><img src="assets/readme/mark.svg" width="34" alt=""> OpenCompany</h1>
-
-<p align="center"><strong>在像素办公室里，带一支 AI 团队。你来当 CEO。</strong></p>
+<h1 align="center">
+  <img src="assets/readme/mark.svg" alt="OpenCompany" width="40" valign="middle" /> OpenCompany
+</h1>
 
 <p align="center">
-  <a href="README.md">English</a> &nbsp; / &nbsp;
-  <a href="#快速开始">快速开始</a> &nbsp; / &nbsp;
-  <a href="#接手已有的产品">接手已有的产品</a> &nbsp; / &nbsp;
-  <a href="TODO.md">开发路线</a> &nbsp; / &nbsp;
-  <a href="LICENSE">MIT</a>
+  <a href="https://github.com/danielqingz/OpenCompany"><img src="https://img.shields.io/github/stars/danielqingz/OpenCompany?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
+  <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
+  <img src="https://img.shields.io/badge/python-3.10%2B-08C?style=flat" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="macOS, Windows, Linux" />
 </p>
 
-<img src="assets/readme/night-office.svg" width="100%" alt="像素办公室示意图。五位成员中有两位等你批复，其余成员正在工作和审核。">
+<p align="center">
+  <sub><a href="README.md">English</a> · 中文</sub>
+</p>
 
-设计想换一版排版，市场想花 10 美元试投广告。你可以先点开任意一个工位，看看方案再拍板。等你决定时，其他部门照常推进手里的工作。
+<h2 align="center">你的 AI 公司，你当 CEO。</h2>
 
-OpenCompany 在本机运行。给团队一个目标、一笔预算，接入一个或多个模型。负责人会提出岗位、分工和模型安排，等你确认后开工。你可以从零开始，也可以把手头的项目交给团队。
+<p align="center">
+  开源，在你自己的电脑上运行。接上你的模型，给团队一个目标和一笔预算。它们分工、起草、互相审核，需要你拍板时来敲门。
+</p>
 
-**Alpha 版**　目前使用中文界面。已通过付费调用生成分工，完整付费项目验收和真实平台工具调用仍待验证。
+<h3 align="center"><a href="#安装"><ins>开始使用</ins></a> &nbsp;·&nbsp; <a href="CHANGELOG.md"><ins>更新日志 →</ins></a></h3>
 
-## 快速开始
+<p align="center">
+  <img src="assets/readme/night-office.svg" alt="像素办公室：五位成员各在工位上，两位头顶有气泡，等 CEO 批复" width="960" />
+</p>
 
-准备 Python 3.10 或更高版本和一个模型平台的 API Key。也可以使用已在本机运行的 Ollama 模型。应用只用 Python 标准库。
+## 功能
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 像素办公室
+
+每位成员一个工位。有事找你时头顶冒出气泡，点开看方案再拍板。你考虑的时候，其他人照常干活。
+
+</td>
+<td width="50%" valign="top">
+
+### 你定目标，团队分工
+
+写下目标和预算。负责人提出岗位、任务和每个人用的模型，你确认后开工，不满意就让它重排。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 自带模型，混着用
+
+一家公司最多接 8 个模型。负责人按任务难度给成员挑：难的用强的，简单的用便宜的。
+
+</td>
+<td width="50%" valign="top">
+
+### 长期目标与里程碑
+
+一个长期目标，一串里程碑。验收一个，开始下一个。中途随时改。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 接手已有的产品
+
+粘贴笔记，拖入文件夹或 zip，或者贴一个 GitHub 公开仓库地址。团队先读一遍，写一页入职简报，你改完再开工。
+
+</td>
+<td width="50%" valign="top">
+
+### 财务、人事、法务
+
+常规的事它们自己办：算薪资、批增员、查隐私与合规。只有例外才来问你。
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 审核与返工
+
+每份成果都有人审。改了两轮还谈不拢，带着审核人的保留意见交给你定。
+
+</td>
+<td width="50%" valign="top">
+
+### 联网与沙箱
+
+打开开关后，成员可以联网查资料，在模型平台的沙箱里跑代码验证。默认关闭。
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="assets/readme/launch.png" alt="新建公司：公司名称、长期目标、第一个里程碑，以及接手已有产品的资料入口" width="49%" />
+  <img src="assets/readme/rules.png" alt="公司制度：一份公司章程和五份可编辑的流程" width="49%" />
+</p>
+
+**还有这些：**
+
+- **公司制度**：一份章程、五份流程，都是纯文本，在「高级」里随时改。
+- **薪资账本**：每次调用花了多少、记在谁头上，逐笔可查。
+- **运行中调整**：加成员、换模型、追加资料，不用重来。
+- **暂停、继续、重试**：失败的任务会告诉你平台给的原因。
+- **项目记录**：每个里程碑单独存档，成果可下载为 Markdown。
+- **零依赖**：只用 Python 标准库，数据存在本机的 SQLite 里。
+
+---
+
+## 支持的模型
+
+<p>
+  <kbd>OpenAI</kbd> &nbsp;
+  <kbd>Anthropic</kbd> &nbsp;
+  <kbd>Google Gemini</kbd> &nbsp;
+  <kbd>DeepSeek</kbd> &nbsp;
+  <kbd>xAI Grok</kbd> &nbsp;
+  <kbd>Mistral</kbd> &nbsp;
+  <kbd>Qwen</kbd> &nbsp;
+  <kbd>Z.ai</kbd> &nbsp;
+  <kbd>Groq</kbd> &nbsp;
+  <kbd>OpenRouter</kbd> &nbsp;
+  <kbd>Ollama</kbd> &nbsp;
+  <kbd>+ 任何 OpenAI 兼容接口</kbd>
+</p>
+
+各平台的默认模型和价格见[运行层说明](docs/RUNTIME.md#模型平台与价格)。
+
+---
+
+## 安装
+
+需要 Python 3.10 或更高版本，以及一个模型平台的 API Key。用本机的 Ollama 不需要 Key。
 
 ```sh
 git clone https://github.com/danielqingz/OpenCompany.git
@@ -28,52 +141,57 @@ cd OpenCompany
 python3 -m opencompany --open
 ```
 
-Windows 用户把最后一行换成 `py -3 -m opencompany --open`。Mac 用户也可以双击 [OpenCompany.command](OpenCompany.command)。使用时保持终端开启。浏览器没有自动打开时，访问[本机工作台](http://127.0.0.1:8741/)。按 Ctrl+C 关闭服务。
+- **Windows**：最后一行换成 `py -3 -m opencompany --open`
+- **macOS**：也可以双击 [OpenCompany.command](OpenCompany.command)
+- 浏览器没有自动打开时，访问 [127.0.0.1:8741](http://127.0.0.1:8741/)。按 Ctrl+C 停止。
 
-### 第一个里程碑
+### 第一次试用
 
-第一次可以只接一个模型，选 4 人，保持联网与沙箱关闭。里程碑留空时，团队会直接围绕长期目标工作。
+接一个模型，选 4 个人，联网与沙箱保持关闭。
 
 | 填写项 | 示例 |
 | --- | --- |
 | 公司名称 | 夜读书社 |
 | 长期目标 | 让第一次参加社区读书会的人愿意开口交流。 |
-| 第一个里程碑 | 写一份 150 字以内的招募文案和一份 60 分钟的主持流程。日期、地点留空。 |
+| 第一个里程碑 | 写一份 150 字以内的招募文案和一份 60 分钟的主持流程。 |
 
-1. **组队。** 点 **下一步**，选 4–9 人，含负责人和法务。填写美元薪资预算，选择模型。使用本地模型时，选 **Ollama（本机）** 并填写已安装的模型 ID。
-2. **确认分工。** 点 **生成分工**，第一行模型担任负责人，按任务难度和费率为各岗位选模型。核对每个人的任务、模型和费率，点 **确认开工**，或写下意见让负责人 **重新分工**。生成和重排都会消耗 tokens。
-3. **在工位上批复。** 点气泡看请示，点没有气泡的工位看成员的工作。最多三位成员并行工作。遇到设计或方向选择，可以采用提议、保留原案，或写下自己的方案。
-4. **验收。** 如果自动返工两轮后仍有分歧，审核人的保留意见会随稿送达。你可以 **退回修改**，也可以 **验收并完成**，下载 Markdown 文稿和只含统计与费用的英文摘要。
+点 **下一步** 选人数和模型，点 **生成分工** 看负责人的安排，**确认开工**。之后在工位上批复，最后验收。
 
-## 接手已有的产品
+---
 
-新建时展开 **接手已有的产品**，粘贴笔记、选择 UTF-8 文本文件、文件夹或 ZIP，也可以填入 **GitHub 公开仓库**地址，例如 `https://github.com/danielqingz/OpenCompany`。试试让团队根据仓库写一份安装指南，并标出无法核实的步骤。
+## 现状
 
-本机服务会下载仓库默认分支。你可以先看预计调用次数、薪资和跳过的文件，再决定是否让模型阅读。负责人读完会写一页入职简报，修改后点 **采用简报**，后续成员就能看到它。
+Alpha 版。界面目前只有中文。
 
-建议先选几份关键文件。每个里程碑最多阅读 12 块资料，长文可能截断，超出上限的文件会跳过。成员依据简报工作。目前不支持 PDF 和私有仓库。
+- 已用真实模型生成过分工。完整项目走到验收、其他平台、联网与沙箱都还没有用真实调用验证。
+- 只交付文本。批准发布或花钱只留下决定，不会真的发帖或付款。
+- 不支持 PDF 和私有仓库。
 
-## 继续经营公司
+要做的事在 [TODO](TODO.md) 里。
 
-| 入口 | 能做什么 |
-| --- | --- |
-| **目标** | 修改当前里程碑，追加下轮要读的资料，安排后续工作。验收后设置新预算，点 **开始下一个里程碑**。 |
-| **团队** | 增加成员，给空闲成员切换模型。新建时最多接入 8 个模型，同平台、同接口地址的后续行可留空密钥，沿用第一把 Key。 |
-| **薪资** | 逐项查看 API 费用估算和工具费。分工卡上的读、写薪资分别是每百万输入、输出 tokens 的美元单价。 |
-| **高级** | 编辑公司章程和组队、执行、审核、汇总、法务五份流程。保存后对本机各项目后续的调用生效。 |
-
-每个里程碑单独记账、单独存档。下一轮沿用模型连接、团队人数、工具设置和已采用的简报，还会带上最近三个已验收里程碑的成果片段。负责人会按新任务重新组队，交给你确认。
+---
 
 ## 费用与隐私
 
-- **联网与沙箱默认关闭。** 开启后，接入 OpenAI 和 Anthropic 的成员可以请求联网查资料，在平台沙箱里运行代码。单项任务的预留就可能超过默认的 0.25 美元。工具实际花费也可能超过预留，**薪资预算无法保证账单封顶**。
-- **实际费用以平台账单为准。** 薪资按配置的费率估算。暂停或结束项目后，已发出的请求仍可能计费，重试也可能再次计费。批准发布或广告支出只会留下决策记录，系统不会发帖、投放或付款。
-- **仅供本机单用户使用。** 项目、资料原文和决策明文保存在 SQLite。API Key 只留在进程内存中，验收后可沿用到下一轮，重启服务会清除。远程模型会收到相关任务材料、获准阅读的资料和反馈。上传前请移除敏感信息。
+- **预算不是账单上限。** 薪资按配置的价格估算，以平台账单为准。打开联网与沙箱后，单项任务可能超出预留。
+- **只在本机用。** 服务只监听本机，没有登录，不要开放到公网。
+- **密钥不落盘。** API Key 只在内存里，重启就没了。
+- **资料会发给模型平台。** 项目、资料原文和决定明文存在本机。上传前先去掉敏感内容。
+
+---
 
 ## 参与开发
 
-欢迎提交小范围的 Pull Request。先 Fork 仓库，在独立分支上修改，提交时写明如何复现或验证。界面改动请附去除敏感信息的截图。
+欢迎小范围的 Pull Request。写明怎么复现或验证，界面改动附截图。
 
-使用 Python 和 Node.js 22，在兼容 POSIX 的终端运行 `./check.sh`。测试使用替身模型和临时本机端口。环境限制端口监听时，可运行 `./check.sh --no-listen`。
+```sh
+./check.sh
+```
 
-[运行层说明](docs/RUNTIME.md) / [更新日志](CHANGELOG.md) / [MIT 许可证](LICENSE)
+需要 Python 和 Node.js 22。测试用替身模型，不调用任何平台。
+
+[运行层说明](docs/RUNTIME.md) · [更新日志](CHANGELOG.md) · [路线图](TODO.md)
+
+## 许可证
+
+OpenCompany 以 [MIT 许可证](LICENSE) 开源。
