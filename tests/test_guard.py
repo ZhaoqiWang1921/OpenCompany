@@ -1,0 +1,107 @@
+"""A member must never be left "working" with no explanation."""
+import contextlib
+import io
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from opencompany.provider import NoGeneration
+from opencompany.runtime import Company
+from test_runtime import GOAL, TEST_KEY, plan
+
+
+class GuardTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.db = Path(temp.name) / "test.db"
+        self.reject = False
+
+    def company(self):
+        def factory(key, conn):
+            def call(tier, instructions, raw):
+                if self.reject:
+                    raise NoGeneration("平台拒绝了请求（401）：Incorrect API key")
+                item = json.loads(raw)
+                if item["task_id"] == "plan":
+                    return plan(), 400, 100
+                return dict(artifact=item["task"], verdict="pass"), 100, 50
+            return call
+        c = Company(self.db, factory, background=False)
+        c.start(GOAL, TEST_KEY, "1")
+        return c
+
+    def retry(self, c):
+        while c.tick():  # Let everything that can still run finish. Then the project asks for a retry.
+            pass
+        self.assertEqual(c.state["run"]["status"], "failed")
+        c.control("retry", TEST_KEY)
+
+    def assert_released(self, c, task_id):
+        self.assertEqual(c.find(task_id)["status"], "failed")
+        self.assertTrue(c.find(task_id)["retryable"])
+        self.assertFalse(any(a["status"] == "working" for a in c.state["agents"]))
+        self.assertFalse(any(e["status"] == "reserved" for e in c.state["ledger"]))
+
+    def test_a_rejected_request_frees_the_member_and_says_why(self):
+        self.reject = True
+        c = self.company()
+        c.tick()
+        self.assert_released(c, "plan")
+        self.assertEqual((c.state["run"]["spent"], c.state["run"]["held"]), (0, 0))
+        self.assertIn("401", c.state["events"][-1]["detail"])
+
+    def test_a_bug_while_settling_frees_the_member(self):
+        c = self.company()
+        c.tick()
+        with patch.object(c, "accept", side_effect=RuntimeError("boom")), contextlib.redirect_stderr(io.StringIO()):
+            c.tick()
+        self.assert_released(c, "brief")
+        self.assertIn("内部错误（RuntimeError: boom）", c.state["events"][-1]["detail"])
+        self.retry(c)
+        c.tick()
+        self.assertEqual(c.find("brief")["status"], "done")
+        # The same holds for the dispatcher itself: the company pauses instead of going silent.
+        with contextlib.redirect_stderr(io.StringIO()):
+            c.crashed(KeyError("x"))
+        self.assertEqual(c.state["run"]["status"], "paused")
+        self.assertIn("项目已暂停", c.state["events"][-1]["detail"])
+
+    def test_a_call_that_never_returns_is_reported_then_released(self):
+        c = self.company()
+        c.tick()
+        with c.cv:
+            work = c.prepare()  # Dispatched. The platform has not answered.
+        entry = work[3]
+        self.assertEqual(c.find("brief")["status"], "running")
+        with c.cv:
+            c.watch(entry["started"] + 60)
+            self.assertEqual(c.state["events"][-1]["kind"], "started_task")
+            c.watch(entry["started"] + 130)
+            c.watch(entry["started"] + 140)
+        self.assertEqual([e["kind"] for e in c.state["events"]].count("slow"), 1)
+        self.assertIn("已等待模型平台 2 分钟", c.state["events"][-1]["detail"])
+        with c.cv:
+            c.watch(entry["started"] + 301)
+        self.assert_released(c, "brief")
+        self.assertIn("等了 5 分钟", c.state["events"][-1]["detail"])
+        held = c.state["run"]["held"]
+        self.assertEqual((entry["status"], held), ("uncertain", entry["reservation"]))
+        # The answer arrives after all. It is paid for and not used.
+        spent = c.state["run"]["spent"]
+        c.execute(work)
+        self.assertEqual((entry["status"], c.state["run"]["held"]), ("settled", 0))
+        self.assertGreater(c.state["run"]["spent"], spent)
+        self.assertEqual(c.find("brief")["status"], "failed")
+        self.assertFalse(any(a["task"] == "brief" for a in c.state["artifacts"]))
+        self.retry(c)
+        for _ in range(40):
+            if not c.tick():
+                break
+        self.assertEqual(c.state["inbox"][-1]["kind"], "acceptance")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -193,7 +193,10 @@ function apiFields(initial='openai',remove=null) {
         model=elem('input'), pick=elem('select'), input=elem('input'), output=elem('input'),
         info=elem('div','','api-info'), link=elem('a','官方定价'), tools=elem('div','','api-tools');
   key.type='password';
-  key.autocomplete='off';
+  // Keep password managers out: a saved login for this address is not an API key.
+  key.autocomplete='new-password';
+  key.setAttribute('data-1p-ignore','');
+  key.setAttribute('data-lpignore','true');
   key.placeholder='API Key';
   url.placeholder='接口地址 https://…/v1';
   model.placeholder='模型 ID';
@@ -680,7 +683,7 @@ $('start').onsubmit=async e=>{
     const p=platforms[c.platform];
     const error=!p?'请等待模型加载':!c.model?'请选择模型':p.needs_url&&!c.base_url?'请填写接口地址':
       !p.free&&!c.base_url?.startsWith('http://')&&!c.key&&!connections.slice(0,i).some(x=>x.platform===c.platform&&x.key)?'请填写 API Key':'';
-    if(error){$('feedback').textContent='第 '+(i+1)+' 行，'+error;return;}
+    if(error){$('feedback').textContent='第 '+(i+1)+' 个模型，'+error;accounts[i].node.scrollIntoView?.({block:'center'});return;}
   }
   const names=accounts.map((a,i)=>a.name()+'  '+connections[i].model);
   if(!confirm('用 '+names[0]+' 生成分工？\n薪资预算 $'+fields.budget+

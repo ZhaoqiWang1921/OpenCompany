@@ -4,6 +4,8 @@ import json
 import os
 import sqlite3
 import threading
+import time
+import traceback
 from contextlib import closing
 from uuid import uuid4
 
@@ -31,6 +33,8 @@ def company_title(name, keys):
 
 class Company(BackOffice, Library):
     MAX_CONCURRENT = 3
+    # A member who has heard nothing from the platform for this long is reported, then released.
+    SLOW, STUCK, STUCK_WITH_TOOLS = 120, 300, 900
 
     def __init__(self, db, provider=connect, *, background=True):
         self.db = db
@@ -791,7 +795,8 @@ class Company(BackOffice, Library):
                 continue
             c = self.context(t, a)
             entry = dict(task=t["id"], status="reserved", input=None, output=None, cost=reserve,
-                         model=tier.model, at=timestamp(), reservation=reserve)
+                         model=tier.model, at=timestamp(), reservation=reserve,
+                         started=time.time(), **(dict(with_tools=True) if tier.tools else {}))
             self.state["ledger"].append(entry)
             r["held"] += reserve
             t["status"], a["status"] = "running", "working"
@@ -888,7 +893,7 @@ class Company(BackOffice, Library):
 
     def execute(self, work):
         t, a, tier, entry, context, provider = work
-        uncertain, reason = False, ""
+        uncertain, reason, value, i, o, fee = False, "", None, 0, 0, 0
         try:
             value, i, o, *fees = provider(tier, prompt(t, a, self.rulebook(), tier.tools), context)
             usage_count(i)
@@ -899,41 +904,109 @@ class Company(BackOffice, Library):
         except Exception:
             uncertain = True
         with self.cv:
-            r = self.state["run"]
-            a["status"] = "idle"
-            if uncertain:
+            try:
+                if entry["status"] != "reserved":
+                    self.late(t, tier, entry, i, o, fee, uncertain)
+                else:
+                    self.settle(t, a, tier, entry, value, i, o, fee, uncertain, reason)
+            except Exception as error:  # Never leave a member "working" because of a bug here.
+                self.crashed(error, t, a, entry)
+            self.cv.notify_all()
+        return True
+
+    def settle(self, t, a, tier, entry, value, i, o, fee, uncertain, reason):
+        r = self.state["run"]
+        a["status"] = "idle"
+        if uncertain:
+            entry["status"] = "uncertain"
+            t.update(status="failed", retryable=True)
+            self.event("failed", "模型请求未确认，预留金额保留；未自动重试。", t)
+        else:
+            actual = cost(tier, i, o) + fee
+            r["held"] -= entry["reservation"]
+            r["spent"] += actual
+            entry.update(status="settled", input=i, output=o, cost=actual, **(dict(tools=fee) if fee else {}))
+            if tier.tools and actual > entry["reservation"]:
+                # Tool loops are hard to bound in advance. Record the overrun and let the budget rules decide.
+                self.event("tool_overrun", f'工具调用使这项任务超出预留 {actual - entry["reservation"]} 微美元', t)
+            if not tier.tools and (i + o > tier.salary or o > tier.output or actual > entry["reservation"]):
+                r.update(status="paused", halted=True, stopping=True)
+                t["status"] = "failed"
+                self.keys.clear()
+                self.event("budget_conflict", "返回用量超出预留，已停止后续模型调用。", t)
+            elif r.get("stopping"):
+                t["status"] = "cancelled"
+            else:
+                try:
+                    self.accept(t, value)
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    t.update(status="failed", retryable=True)
+                    if not reason and value is None and o >= tier.output:
+                        reason = (f"输出达到这位成员单项任务的上限（{tier.output} tokens），内容被截断。"
+                                  "可以把任务写得更具体，或给这位成员换资深模型后重试。")
+                    self.event("failed", reason or "模型返回的内容不符合要求，可以重试。", t)
+        if r.get("stopping") and not any(job["status"] == "running" for job in self.state["tasks"]):
+            self.stop()
+        self.save()
+
+    def late(self, t, tier, entry, i, o, fee, uncertain):
+        """The watchdog already released this member. The answer is dropped, the cost is not."""
+        if uncertain or entry["status"] != "uncertain":
+            return
+        r, actual = self.state["run"], cost(tier, i, o) + fee
+        r["held"] -= entry["reservation"]
+        r["spent"] += actual
+        entry.update(status="settled", input=i, output=o, cost=actual)
+        self.event("late_result", "超时的请求后来返回了，已按实际用量结算，结果未采用。", t)
+        self.save()
+
+    def crashed(self, error, t=None, a=None, entry=None):
+        """An unexpected error inside the scheduler. Say so, free the desk and keep the company alive."""
+        traceback.print_exc()
+        detail = f"内部错误（{type(error).__name__}: {str(error)[:120]}）"
+        try:
+            if a and a["status"] == "working":
+                a["status"] = "idle"
+            if entry and entry["status"] == "reserved":
+                entry["status"] = "uncertain"
+            if t and t["status"] == "running":
+                t.update(status="failed", retryable=True)
+            self.event("failed", detail + "，这项任务可以重试。" if t else detail + "，项目已暂停。", t)
+            if not t and self.state["run"]["status"] == "running":
+                self.state["run"]["status"] = "paused"
+            self.save()
+        except Exception:
+            traceback.print_exc()
+
+    def watch(self, now=None):
+        """Report calls that are taking long, and release members whose call never came back."""
+        r = self.state["run"]
+        if not r or r["mode"] == "sample":
+            return
+        now, changed = now or time.time(), False
+        people = {a["id"]: a for a in self.state["agents"]}
+        for entry in self.state["ledger"]:
+            if entry["status"] != "reserved":
+                continue
+            t, waited = self.find(entry["task"]), now - entry.get("started", now)
+            limit = self.STUCK_WITH_TOOLS if entry.get("with_tools") else self.STUCK
+            if waited > limit:
                 entry["status"] = "uncertain"
                 t.update(status="failed", retryable=True)
-                self.event("failed", "模型请求未确认，预留金额保留；未自动重试。", t)
-            else:
-                actual = cost(tier, i, o) + fee
-                r["held"] -= entry["reservation"]
-                r["spent"] += actual
-                entry.update(status="settled", input=i, output=o, cost=actual, **(dict(tools=fee) if fee else {}))
-                if tier.tools and actual > entry["reservation"]:
-                    # Tool loops are hard to bound in advance. Record the overrun and let the budget rules decide.
-                    self.event("tool_overrun", f'工具调用使这项任务超出预留 {actual - entry["reservation"]} 微美元', t)
-                if not tier.tools and (i + o > tier.salary or o > tier.output or actual > entry["reservation"]):
-                    r.update(status="paused", halted=True, stopping=True)
-                    t["status"] = "failed"
-                    self.keys.clear()
-                    self.event("budget_conflict", "返回用量超出预留，已停止后续模型调用。", t)
-                elif r.get("stopping"):
-                    t["status"] = "cancelled"
-                else:
-                    try:
-                        self.accept(t, value)
-                    except (ValueError, TypeError, KeyError, AttributeError):
-                        t.update(status="failed", retryable=True)
-                        if not reason and value is None and o >= tier.output:
-                            reason = (f"输出达到这位成员单项任务的上限（{tier.output} tokens），内容被截断。"
-                                      "可以把任务写得更具体，或给这位成员换资深模型后重试。")
-                        self.event("failed", reason or "模型返回的内容不符合要求，可以重试。", t)
+                people[t["agent"]]["status"] = "idle"
+                self.event("failed", f"等了 {int(waited // 60)} 分钟，模型平台没有回应。已停止等待，可以重试。"
+                                     "这次请求可能仍会计费，预留金额先保留。", t)
+                changed = True
+            elif waited > self.SLOW and not entry.get("slow"):
+                entry["slow"] = True
+                self.event("slow", f'{people[t["agent"]]["name"]}已等待模型平台 {int(waited // 60)} 分钟，'
+                                   f"最多再等 {int((limit - waited) // 60) + 1} 分钟", t)
+                changed = True
+        if changed:
             if r.get("stopping") and not any(job["status"] == "running" for job in self.state["tasks"]):
                 self.stop()
             self.save()
             self.cv.notify_all()
-        return True
 
     def accept(self, t, value):
         if not isinstance(value, dict):
@@ -1073,10 +1146,16 @@ class Company(BackOffice, Library):
             with self.cv:
                 self.cv.wait_for(lambda: self.state["run"] and
                                  self.state["run"]["status"] == "running" and self.ready())
-                work = self.prepare()
+                try:
+                    self.watch()
+                    work = self.prepare()
+                except Exception as error:
+                    self.crashed(error)
+                    work = None
                 if not work:
-                    # No eligible desk. Wait atomically for a decision or a completed call.
+                    # No eligible desk. Wait for a decision or a completed call, and look in on
+                    # calls in flight every few seconds.
                     if self.state["run"]["status"] == "running":
-                        self.cv.wait()
+                        self.cv.wait(5)
                     continue
             threading.Thread(target=self.execute, args=(work,), daemon=True).start()

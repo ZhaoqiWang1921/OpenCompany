@@ -38,6 +38,20 @@ class CatalogTest(unittest.TestCase):
             connection("c1", "unknown")
 
 
+class KeyTest(unittest.TestCase):
+    def test_keys_from_any_provider_are_accepted_and_bad_ones_explained(self):
+        from opencompany.workflow import api_key
+        for key in ("sk-proj-Abc_123-xyz", "id123.secretXYZ", "abc+def/ghi==", "user@gateway:token-42"):
+            self.assertEqual(api_key(key), key)
+        self.assertEqual(api_key("  sk-test-0000000000\u200b\n"), "sk-test-0000000000")
+        for bad, reason in (("", "还没有填"), ("   ", "还没有填"), ("short", "长度不对，收到 5 个字符"),
+                            ("sk-有中文的密钥-000", "不能用的字符"), ("sk-two words-000", "不能用的字符"), (None, "请输入")):
+            with self.assertRaises(ValueError) as error:
+                api_key(bad)
+            self.assertIn(reason, str(error.exception))
+            self.assertNotIn("sk-", str(error.exception))
+
+
 class AdapterTest(unittest.TestCase):
     def test_chat_completions(self):
         tier = tiers(PLATFORMS["deepseek"]["models"])["standard"]

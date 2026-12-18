@@ -213,6 +213,20 @@ class Adapter:
                 raise NoGeneration(self.rejection(error)) from None
             raise
 
+    def send(self, route, body):
+        """Post, and if the platform names a top-level parameter it does not know, drop it and try again.
+        A 400 means nothing was generated, so the retry costs nothing."""
+        body = dict(body)
+        for _ in range(3):
+            try:
+                return self.post(route, body)
+            except NoGeneration as rejected:
+                unknown = re.search(r"Unknown parameter: '([A-Za-z_]+)'", str(rejected))
+                if not unknown or unknown[1] not in body or unknown[1] in ("model", "input", "messages"):
+                    raise
+                del body[unknown[1]]
+        return self.post(route, body)
+
     def rejection(self, error):
         """The platform's own explanation, without anything that looks like a key."""
         try:
@@ -233,15 +247,16 @@ class OpenAI(Adapter):
     def __call__(self, tier, instructions, context):
         # JSON mode requires the word JSON in the input itself, not only in the instructions.
         body = {"model": tier.model, "instructions": instructions, "input": "Context as JSON:\n" + context}
+        extra = {}
         if tier.tools:  # JSON mode is left off with tools and the reply is parsed leniently instead.
-            body.update(tools=[{"type": "web_search"}, {"type": "code_interpreter", "container": {"type": "auto"}}],
-                        max_tool_calls=TOOL_FEES["openai"]["calls"])
+            body["tools"] = [{"type": "web_search"}, {"type": "code_interpreter", "container": {"type": "auto"}}]
+            extra["max_tool_calls"] = TOOL_FEES["openai"]["calls"]  # A generation setting. Counting rejects it.
         else:
             body["text"] = {"format": {"type": "json_object"}}
-        counted(lambda: self.post("/input_tokens", body),
+        counted(lambda: self.send("/input_tokens", body),
                 tier.salary - tier.output - (TOOL_ROOM if tier.tools else 0))
-        data = self.post("", dict(body, max_output_tokens=tier.output, store=False,
-                                  service_tier="default", reasoning={"effort": "low"}))
+        data = self.send("", dict(body, max_output_tokens=tier.output, store=False,
+                                  service_tier="default", reasoning={"effort": "low"}, **extra))
         usage = data["usage"]
         i, o = usage_count(usage["input_tokens"]), usage_count(usage["output_tokens"])
         value, fee = None, 0

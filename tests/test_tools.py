@@ -21,14 +21,41 @@ class AdapterToolsTest(unittest.TestCase):
         class Fake(OpenAI):
             def post(self, route, body):
                 assert [t["type"] for t in body["tools"]] == ["web_search", "code_interpreter"]
-                assert "text" not in body and body["max_tool_calls"] == 3
+                assert "text" not in body
                 if route == "/input_tokens":
+                    assert "max_tool_calls" not in body  # The counting endpoint rejects generation settings.
                     return {"input_tokens": 900}
+                assert body["max_tool_calls"] == 3
                 return dict(status="completed", usage=dict(input_tokens=21000, output_tokens=700), output=[
                     dict(type="web_search_call"), dict(type="web_search_call"), dict(type="code_interpreter_call"),
                     dict(type="message", content=[dict(type="output_text", text="我先查一下 {草稿}。")]),
                     dict(type="message", content=[dict(type="output_text", text='{"artifact": "已验证"}')])])
         self.assertEqual(Fake(TEST_KEY)(tier, "Return JSON", "{}"), ({"artifact": "已验证"}, 21000, 700, 80_000))
+
+    def test_a_parameter_the_platform_does_not_know_is_dropped_and_retried(self):
+        from opencompany.provider import NoGeneration
+        tier = with_tools(tiers(PLATFORMS["openai"]["models"])["standard"], "openai")
+        class Fake(OpenAI):
+            sent = []
+            def post(self, route, body):
+                Fake.sent.append((route, sorted(body)))
+                if route == "/input_tokens":
+                    return {"input_tokens": 900}
+                for name in ("max_tool_calls", "service_tier"):
+                    if name in body:
+                        raise NoGeneration(f"平台拒绝了请求（400）：Unknown parameter: '{name}'.")
+                if "model" in body and len(Fake.sent) > 9:
+                    raise AssertionError("looping")
+                return dict(status="completed", usage=dict(input_tokens=900, output_tokens=50), output=[
+                    dict(type="message", content=[dict(type="output_text", text='{"artifact": "ok"}')])])
+        self.assertEqual(Fake(TEST_KEY)(tier, "Return JSON", "{}"), ({"artifact": "ok"}, 900, 50, 0))
+        self.assertEqual(len(Fake.sent), 4)  # one count, then three tries at generating
+        self.assertNotIn("max_tool_calls", Fake.sent[-1][1])
+        class Stubborn(OpenAI):
+            def post(self, route, body):
+                raise NoGeneration("平台拒绝了请求（400）：Unknown parameter: 'model'.")
+        with self.assertRaises(NoGeneration):  # Never strip what the request cannot do without.
+            Stubborn(TEST_KEY)(tier, "Return JSON", "{}")
 
     def test_anthropic_resumes_a_paused_tool_loop(self):
         tier = with_tools(tiers(PLATFORMS["anthropic"]["models"])["standard"], "anthropic")

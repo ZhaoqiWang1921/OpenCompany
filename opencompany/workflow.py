@@ -93,9 +93,16 @@ def money(value):
 
 
 def api_key(key):
-    # Deliberately exclude whitespace, non-ASCII and header control characters.
-    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,512}", key):
+    """Any printable ASCII without spaces is safe in a header. Say what is wrong, never echo the key."""
+    if not isinstance(key, str):
         raise ValueError("请输入该平台的 API Key")
+    key = key.strip().strip("\u200b\ufeff")  # Pasting often brings invisible characters along.
+    if not key:
+        raise ValueError("还没有填 API Key")
+    if len(key) < 8 or len(key) > 512:
+        raise ValueError(f"API Key 长度不对，收到 {len(key)} 个字符。请重新粘贴")
+    if not re.fullmatch(r"[\x21-\x7e]+", key):
+        raise ValueError(f"API Key 里有空格、中文或其他不能用的字符（共 {len(key)} 个字符）。请重新粘贴")
     return key
 
 
