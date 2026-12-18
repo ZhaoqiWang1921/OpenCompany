@@ -43,7 +43,7 @@ class AdapterTest(unittest.TestCase):
         tier = tiers(PLATFORMS["deepseek"]["models"])["standard"]
         class Fake(Chat):
             def post(self, route, body):
-                assert route == "/chat/completions" and body["max_tokens"] == 3000
+                assert route == "/chat/completions" and body["max_tokens"] == 6000
                 assert body["messages"][0]["role"] == "system" and "tools" not in body
                 return dict(usage=dict(prompt_tokens=30, completion_tokens=9), choices=[
                     dict(finish_reason=self.finish, message=dict(content='```json\n{"x": 1}\n```'))])
@@ -62,14 +62,14 @@ class AdapterTest(unittest.TestCase):
                 if route == "/messages/count_tokens":
                     assert "max_tokens" not in body
                     return {"input_tokens": self.count}
-                assert body["max_tokens"] == 5000 and body["system"] == "Return JSON" and "thinking" not in body
+                assert body["max_tokens"] == 8000 and body["system"] == "Return JSON" and "thinking" not in body
                 return dict(stop_reason="end_turn", usage=dict(input_tokens=40, output_tokens=12),
                             content=[dict(type="thinking", thinking=""), dict(type="text", text='{"x": 2}')])
         a = Fake("k", "https://api.anthropic.com/v1")
         a.count = 40
-        self.assertEqual(a(tier, "Return JSON", "task"), ({"x": 2}, 40, 12))
+        self.assertEqual(a(tier, "Return JSON", "task"), ({"x": 2}, 40, 12, 0))
         self.assertEqual(a.headers()["x-api-key"], "k")
-        a.count = 15000
+        a.count = 17000
         with self.assertRaises(NoGeneration):
             a(tier, "Return JSON", "task")
 

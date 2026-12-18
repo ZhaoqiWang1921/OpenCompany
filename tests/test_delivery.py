@@ -101,7 +101,7 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual(c.state["run"]["accepted"], updated["task"])
         self.assertEqual(c.state["run"]["status"], "completed")
 
-    def test_final_must_pass_independent_review(self):
+    def test_endless_rework_reaches_the_ceo_instead_of_failing(self):
         def provide(d):
             if d["task_id"] == "plan":
                 return plan()
@@ -111,8 +111,12 @@ class DeliveryTest(unittest.TestCase):
         c = self.company(provide)
         c.start(GOAL, TEST_KEY, "1")
         self.drain(c)
-        self.assertEqual(c.state["run"]["status"], "failed")
-        self.assertEqual(c.state["inbox"], [])
+        # Two rounds of rework, then the draft goes to the CEO with the reviewer's objections attached.
+        self.assertEqual(c.state["run"]["status"], "waiting")
+        item, = c.state["inbox"]
+        self.assertEqual(item["kind"], "acceptance")
+        self.assertIn("未完成", item["concerns"])
+        self.assertIn("review_reserved", [e["kind"] for e in c.state["events"]])
         self.assertEqual(sum(d["final"] for d in self.calls), 3)
 
     def test_plan_requires_final_and_respects_resource_policy(self):

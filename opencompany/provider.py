@@ -1,5 +1,5 @@
 """Model platforms, list prices and HTTP adapters. Pure text: no tools or retries."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 import re
 import urllib.error
@@ -13,9 +13,11 @@ class Tier:
     output_rate: int
     salary: int  # total input + output ceiling per task
     output: int
+    tools: bool = False  # may search the web and run code in the platform's sandbox
 
 
-LIMITS = {"standard": (14000, 3000), "senior": (20000, 5000)}
+# Output includes any reasoning tokens. 3000 proved too small for a real deliverable in Chinese.
+LIMITS = {"standard": (16000, 6000), "senior": (24000, 8000)}
 
 # Standard pay-as-you-go USD list prices per 1M tokens (input, output), read from each
 # pricing page on 2026-12-15. No cache, batch or regional adjustments. Check before use.
@@ -112,6 +114,37 @@ def connection(id_, platform="openai", base_url=None, model=None, input_price=No
                 tiers={k: asdict(v) for k, v in tiers(models).items()})
 
 
+# Server-side tools run on the platform, never on this machine. Search results and tool output come
+# back as input tokens, so a task with tools gets extra room, and tool calls carry their own fees.
+TOOL_ROOM = 60000
+# Microdollars. OpenAI: web search $10–25 per 1k calls (the higher is used) and $0.03 per sandbox
+# session. Anthropic: web search $10 per 1k, code execution free alongside the web tools.
+# Sources: developers.openai.com/api/docs/pricing, platform.claude.com/docs/en/about-claude/pricing
+TOOL_FEES = {"openai": dict(search=25_000, sandbox=30_000, calls=3),
+             "anthropic": dict(search=10_000, sandbox=0, calls=3)}
+
+
+def with_tools(tier, api):
+    return replace(tier, salary=tier.salary + TOOL_ROOM, tools=True) if api in TOOL_FEES else tier
+
+
+def tool_reserve(api):
+    fees = TOOL_FEES[api]
+    return fees["search"] * fees["calls"] + fees["sandbox"]
+
+
+def last_json(texts):
+    """With tools a reply has commentary between tool calls. The answer is the last block that parses."""
+    for text in [*reversed(texts), "\n".join(texts)]:
+        try:
+            value = parse(text)
+        except ValueError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return None
+
+
 def cost(tier, inputs, outputs):
     return (tier.input_rate * inputs + tier.output_rate * outputs + 99) // 100
 
@@ -123,7 +156,23 @@ def usage_count(value):
 
 
 class NoGeneration(Exception):
-    """Generation was not dispatched, or the platform rejected the request."""
+    """Generation was not dispatched, or the platform rejected the request. Carries the reason."""
+
+
+TOO_LONG = "输入超过这位成员单项任务的上限"
+
+
+def counted(call, room):
+    """An exact input count before dispatch. Any failure here means nothing was generated."""
+    try:
+        count = usage_count(call()["input_tokens"])
+    except NoGeneration:
+        raise
+    except Exception as error:
+        reason = getattr(error, "reason", None) or type(error).__name__
+        raise NoGeneration(f"无法连接模型平台（{reason}）") from None
+    if count > room:
+        raise NoGeneration(TOO_LONG)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -161,8 +210,19 @@ class Adapter:
                 return json.loads(response.read(2_000_000))
         except urllib.error.HTTPError as error:
             if 400 <= error.code < 500:  # Rejected before any generation: key, model or request.
-                raise NoGeneration from None
+                raise NoGeneration(self.rejection(error)) from None
             raise
+
+    def rejection(self, error):
+        """The platform's own explanation, without anything that looks like a key."""
+        try:
+            detail = json.loads(error.read(4000))["error"]
+            detail = detail["message"] if isinstance(detail, dict) else detail
+        except Exception:
+            detail = ""
+        detail = str(detail).replace(self.key or "\0", "[密钥]")
+        detail = re.sub(r"\b(sk|xai|gsk|AIza)[-\w*.]{6,}", "[密钥]", detail)[:240]
+        return f"平台拒绝了请求（{error.code}）" + ("：" + detail if detail else "")
 
 
 class OpenAI(Adapter):
@@ -171,28 +231,31 @@ class OpenAI(Adapter):
         super().__init__(key, base_url + "/responses")
 
     def __call__(self, tier, instructions, context):
-        body = {"model": tier.model, "instructions": instructions, "input": context,
-                "text": {"format": {"type": "json_object"}}}
-        try:
-            count = usage_count(self.post("/input_tokens", body)["input_tokens"])
-            if count + tier.output > tier.salary:
-                raise ValueError("Salary ceiling")
-        except Exception:
-            raise NoGeneration from None
+        # JSON mode requires the word JSON in the input itself, not only in the instructions.
+        body = {"model": tier.model, "instructions": instructions, "input": "Context as JSON:\n" + context}
+        if tier.tools:  # JSON mode is left off with tools and the reply is parsed leniently instead.
+            body.update(tools=[{"type": "web_search"}, {"type": "code_interpreter", "container": {"type": "auto"}}],
+                        max_tool_calls=TOOL_FEES["openai"]["calls"])
+        else:
+            body["text"] = {"format": {"type": "json_object"}}
+        counted(lambda: self.post("/input_tokens", body),
+                tier.salary - tier.output - (TOOL_ROOM if tier.tools else 0))
         data = self.post("", dict(body, max_output_tokens=tier.output, store=False,
                                   service_tier="default", reasoning={"effort": "low"}))
         usage = data["usage"]
         i, o = usage_count(usage["input_tokens"]), usage_count(usage["output_tokens"])
-        value = None
-        if data.get("status") == "completed":
-            try:
-                value = json.loads("\n".join(c["text"] for item in data["output"]
-                                   if item.get("type") == "message"
-                                   for c in item.get("content", [])
-                                   if c.get("type") == "output_text"))
-            except (KeyError, TypeError, ValueError):
-                pass
-        return value, i, o
+        value, fee = None, 0
+        try:
+            items = data["output"]
+            if data.get("status") == "completed":
+                value = last_json([c["text"] for item in items if item.get("type") == "message"
+                                   for c in item.get("content", []) if c.get("type") == "output_text"])
+            kinds = [item.get("type") for item in items]
+            fee = (TOOL_FEES["openai"]["search"] * kinds.count("web_search_call")
+                   + TOOL_FEES["openai"]["sandbox"] * ("code_interpreter_call" in kinds))
+        except (KeyError, TypeError, AttributeError):
+            pass
+        return value, i, o, fee
 
 
 class Anthropic(Adapter):
@@ -201,35 +264,45 @@ class Anthropic(Adapter):
         return {"x-api-key": self.key, "anthropic-version": "2026-10-21"}
 
     def __call__(self, tier, instructions, context):
-        body = {"model": tier.model, "system": instructions,
-                "messages": [{"role": "user", "content": context}]}
-        try:
-            count = usage_count(self.post("/messages/count_tokens", body)["input_tokens"])
-            if count + 64 + tier.output > tier.salary:
-                raise ValueError("Salary ceiling")
-        except Exception:
-            raise NoGeneration from None
+        messages = [{"role": "user", "content": context}]
+        body = {"model": tier.model, "system": instructions, "messages": messages}
+        if tier.tools:
+            calls = TOOL_FEES["anthropic"]["calls"]
+            body["tools"] = [{"type": "web_search_20260318", "name": "web_search", "max_uses": calls},
+                             {"type": "web_fetch_20260318", "name": "web_fetch", "max_uses": calls,
+                              "max_content_tokens": 6000},
+                             {"type": "code_execution_20260521", "name": "code_execution"}]
+        counted(lambda: self.post("/messages/count_tokens", body),
+                tier.salary - tier.output - 64 - (TOOL_ROOM if tier.tools else 0))
         # Thinking cannot be switched off on current models and is billed as output.
-        data = self.post("/messages", dict(body, max_tokens=tier.output,
-                                           output_config={"effort": "low"}))
-        usage = data["usage"]
-        i = sum(usage_count(usage.get(k) or 0) for k in
-                ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
-        o = usage_count(usage["output_tokens"])
+        body.update(max_tokens=tier.output, output_config={"effort": "low"})
+        i = o = searches = 0
+        for _ in range(4):  # The platform may pause a long tool loop. Resume it a few times at most.
+            data = self.post("/messages", body)
+            usage = data["usage"]
+            i += sum(usage_count(usage.get(k) or 0) for k in
+                     ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+            o += usage_count(usage["output_tokens"])
+            searches += usage_count((usage.get("server_tool_use") or {}).get("web_search_requests") or 0)
+            if data.get("stop_reason") != "pause_turn":
+                break
+            messages.append({"role": "assistant", "content": data["content"]})
+            if (data.get("container") or {}).get("id"):
+                body["container"] = data["container"]["id"]
         value = None
         if data.get("stop_reason") == "end_turn":
             try:
-                value = parse("\n".join(b["text"] for b in data["content"] if b.get("type") == "text"))
-            except (KeyError, TypeError, ValueError):
+                value = last_json([b["text"] for b in data["content"] if b.get("type") == "text"])
+            except (KeyError, TypeError):
                 pass
-        return value, i, o
+        return value, i, o, TOOL_FEES["anthropic"]["search"] * searches
 
 
 class Chat(Adapter):
     """OpenAI-compatible Chat Completions, the format most platforms and local servers accept."""
     def __call__(self, tier, instructions, context):
         if estimate(instructions + context) + tier.output > tier.salary:
-            raise NoGeneration
+            raise NoGeneration(TOO_LONG)
         data = self.post("/chat/completions", {
             "model": tier.model, "max_tokens": tier.output,
             "response_format": {"type": "json_object"},

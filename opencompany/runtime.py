@@ -7,13 +7,16 @@ import threading
 from contextlib import closing
 from uuid import uuid4
 
-from .provider import Tier, connect, connection, cost, usage_count, NoGeneration
-from .workflow import (INSTRUCTIONS, PLAN, WORK, DECISIONS, MAX_TASKS, MAX_INBOX,
+from .provider import (Tier, connect, connection, cost, usage_count, NoGeneration,
+                       with_tools, tool_reserve)
+from .workflow import (DECISIONS, MAX_TASKS, MAX_INBOX,
                       timestamp, label, api_key, money, agent, task, parse_plan,
                       attach_reviews, reserve_for, check_text)
 from .sample import SAMPLE_GOAL, BUTTONS, sample_response
 from .legacy_sample import sample_response as legacy_response
 from .office import BackOffice
+from .library import Library, gather, no_secrets
+from .rules import clean, defaults, prompt, LIMITS, PROCEDURES
 
 TERMINAL = ("failed", "completed", "stopped")
 
@@ -26,7 +29,7 @@ def company_title(name, keys):
     return title
 
 
-class Company(BackOffice):
+class Company(BackOffice, Library):
     MAX_CONCURRENT = 3
 
     def __init__(self, db, provider=connect, *, background=True):
@@ -39,10 +42,18 @@ class Company(BackOffice):
         os.close(fd)
         with closing(sqlite3.connect(db)) as c, c:
             c.execute("CREATE TABLE IF NOT EXISTS runs (seq INTEGER PRIMARY KEY, id TEXT UNIQUE, state TEXT)")
+            c.execute("CREATE TABLE IF NOT EXISTS rules (name TEXT PRIMARY KEY, text TEXT)")
+            c.execute("CREATE TABLE IF NOT EXISTS companies (id TEXT PRIMARY KEY, data TEXT)")
+            c.execute("CREATE TABLE IF NOT EXISTS materials (company TEXT, name TEXT, text TEXT, read INTEGER)")
+            c.execute("CREATE TABLE IF NOT EXISTS intake (run TEXT, n INTEGER, text TEXT)")
+            edited = dict(c.execute("SELECT name, text FROM rules"))
             row = c.execute("SELECT state FROM runs ORDER BY seq DESC LIMIT 1").fetchone()
         self.state = json.loads(row[0]) if row else dict(run=None, agents=[], tasks=[], inbox=[],
                                                        artifacts=[], events=[], ledger=[], memory=[])
+        # Only what the operator changed is stored. Everything else follows the shipped defaults.
+        self.edited = {k: v for k, v in edited.items() if k in LIMITS}
         r = self.state["run"]
+        self.firm = self.load_firm()
         if r and "connections" not in r:  # Projects saved before multiple platforms.
             r["connections"] = [connection("c1")]
             for a in self.state["agents"]:
@@ -86,7 +97,74 @@ class Company(BackOffice):
             s = copy.deepcopy(self.state)
             for c in (s["run"] or {}).get("connections", []):
                 c["ready"] = self.has_key(c)
+            s["firm"] = copy.deepcopy(self.firm)
             return s
+
+    # A company outlives its milestones. Each milestone is one run: plan, work, deliver, sign-off.
+
+    def load_firm(self):
+        r = self.state["run"]
+        if not r:
+            return None
+        with closing(sqlite3.connect(self.db)) as c:
+            row = c.execute("SELECT data FROM companies WHERE id=?", (r.get("company") or r["id"],)).fetchone()
+        return json.loads(row[0]) if row else dict(mission=r.get("mission", ""), backlog=[])
+
+    def save_firm(self):
+        r = self.state["run"]
+        with closing(sqlite3.connect(self.db)) as c, c:
+            c.execute("INSERT INTO companies(id, data) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+                      (r.get("company") or r["id"], json.dumps(self.firm, ensure_ascii=False)))
+
+    def goals(self, mission=None, goal=None, backlog=None):
+        """Change the long-term goal, the milestone in progress or the milestones still to come."""
+        with self.cv:
+            r = self.state["run"]
+            if not r or r["mode"] == "sample":
+                raise ValueError("没有可调整的目标")
+            firm = dict(self.firm)
+            if mission is not None:
+                firm["mission"] = label(mission, 4000)
+            if backlog is not None:
+                if not isinstance(backlog, list) or len(backlog) > 20:
+                    raise ValueError("最多保留 20 个待办里程碑")
+                firm["backlog"] = [label(text, 4000) for text in backlog]
+            if goal is not None:
+                if r["status"] in TERMINAL or r.get("stopping"):
+                    raise ValueError("当前里程碑已结束")
+                goal = label(goal, 4000)
+            for text in [firm["mission"], *firm["backlog"], goal or ""]:
+                check_text(text, self.keys.values())
+            if goal and goal != r["goal"]:
+                r["goal"] = goal
+                self.event("goal_updated", "CEO 调整了当前里程碑，之后的任务按新目标执行")
+            self.firm = firm
+            r["mission"] = firm["mission"]
+            self.save_firm()
+            self.save()
+
+    def advance(self, goal=None, budget=None):
+        """Start the next milestone with the same company, models and settings."""
+        with self.cv:
+            r = self.state["run"]
+            if not r or r["mode"] == "sample" or r["status"] not in TERMINAL:
+                raise ValueError("当前里程碑还在进行")
+            queued = not goal and self.firm["backlog"]
+            if not goal and not queued:
+                raise ValueError("请先写下一个里程碑")
+            text = label(goal or self.firm["backlog"][0], 4000)
+            check_text(text, self.keys.values())
+            budget = money(budget) if budget is not None else r["budget"]
+            done = next((a["text"] for a in self.state["artifacts"] if a["task"] == r.get("accepted")), None)
+            earlier = (r.get("earlier") or []) + ([dict(goal=r["goal"], result=done[:600])] if done else [])
+            pool = copy.deepcopy(r["connections"])
+            # A company that began with a single goal adopts it as the long-term one.
+            self.firm = dict(self.firm, mission=self.firm["mission"] or r["goal"],
+                             backlog=self.firm["backlog"][1:] if queued else self.firm["backlog"])
+            self._start(text, dict(self.keys), budget, "live", r["staffing"], pool, r.get("office", False),
+                        r.get("team_size"), r.get("confirm_team"), r.get("company_name") or "OpenCompany",
+                        mission=self.firm["mission"], company=r.get("company") or r["id"],
+                        earlier=earlier[-3:], tools=bool(r.get("tools")))
 
     def conn(self, id_):
         found = next((c for c in self.state["run"]["connections"] if c["id"] == id_), None)
@@ -94,8 +172,12 @@ class Company(BackOffice):
             raise ValueError("未知的 API 连接")
         return found
 
-    def tier(self, a, name=None):
-        return Tier(**self.conn(a["provider"])["tiers"][name or a["tier"]])
+    def tier(self, a, name=None, tools=None):
+        conn = self.conn(a["provider"])
+        tier = Tier(**conn["tiers"][name or a["tier"]])
+        # With tools switched on for the company, members on a platform that offers them get more room.
+        wanted = self.state["run"].get("tools") if tools is None else tools
+        return with_tools(tier, conn["api"]) if wanted else tier
 
     def has_key(self, c):
         return c["keyless"] or c["id"] in self.keys or self.state["run"]["mode"] == "sample"
@@ -118,10 +200,10 @@ class Company(BackOffice):
             if run_id:
                 row = c.execute("SELECT state FROM runs WHERE id=?", (run_id,)).fetchone()
                 return json.loads(row[0]) if row else None
-            return [dict(id=k, goal=g, status=v, opened=d, company_name=n) for k, g, v, d, n in c.execute(
+            return [dict(id=k, goal=g, status=v, opened=d, company_name=n, company=f) for k, g, v, d, n, f in c.execute(
                 """SELECT id,json_extract(state,'$.run.goal'),json_extract(state,'$.run.status'),
-                   json_extract(state,'$.run.opened'),json_extract(state,'$.run.company_name')
-                   FROM runs ORDER BY seq DESC""")]
+                   json_extract(state,'$.run.opened'),json_extract(state,'$.run.company_name'),
+                   json_extract(state,'$.run.company') FROM runs ORDER BY seq DESC""")]
 
     def rename(self, run_id, company_name):
         # Display metadata is local. Changing it never rewrites the model brief.
@@ -132,17 +214,55 @@ class Company(BackOffice):
             run["company_name"] = company_title(company_name, self.keys.values())
             self.save()
 
+    def rulebook(self):
+        return {**defaults(), **self.edited}
+
+    def rules_view(self):
+        with self.cv:
+            return dict(rules=self.rulebook(), edited=sorted(self.edited), limits=LIMITS,
+                        names={"charter": "公司章程", **{k: name for k, (name, _) in PROCEDURES.items()}})
+
+    def rules(self, rules=None, reset=None):
+        """Change the charter or procedures, or put named ones back to the default.
+        Applies to model calls dispatched from now on, in this project and later ones."""
+        if not isinstance(rules or {}, dict) or not isinstance(reset or [], list):
+            raise ValueError("请求格式无效")
+        with self.cv:
+            shipped = defaults()
+            edited = dict(self.edited)
+            for name, text in (rules or {}).items():
+                text = clean(name, text, self.keys.values())
+                edited.pop(name, None)
+                if text != shipped[name]:
+                    edited[name] = text
+            for name in reset or []:
+                edited.pop(name, None)
+            if edited == self.edited:
+                return
+            with closing(sqlite3.connect(self.db)) as c, c:
+                c.execute("DELETE FROM rules")
+                c.executemany("INSERT INTO rules(name, text) VALUES(?, ?)", edited.items())
+            self.edited = edited
+            r = self.state["run"]
+            if r and r["status"] not in TERMINAL:
+                self.event("rules_updated", "CEO 更新了公司制度")
+                self.save()
+
     def sample(self):
         conn = connection("c1", "ollama", model="sample")
         conn.update(platform="sample", name="离线示例")
         self._start(SAMPLE_GOAL, {}, 0, "sample", "auto", [conn], True, 7, True, "小满手帐")
 
-    def start(self, goal, key="", budget=None, staffing="auto", platform="openai", office=False,
-              connections=None, team_size=None, confirm_team=None, company_name="", **custom):
-        goal, budget = label(goal, 4000), money(budget)
+    def start(self, goal="", key="", budget=None, staffing="auto", platform="openai", office=False,
+              connections=None, team_size=None, confirm_team=None, company_name="", mission="",
+              materials=None, tools=False, **custom):
+        # The long-term goal is optional. Without a first milestone the team works on it directly.
+        mission = label(mission, 4000) if mission != "" else ""
+        goal, budget = label(goal or mission, 4000), money(budget)
         if staffing not in ("auto", "lean"):
             raise ValueError("请选择自动或精简团队")
-        if type(office) is not bool or (confirm_team is not None and type(confirm_team) is not bool):
+        if (type(office) is not bool or type(tools) is not bool
+                or (confirm_team is not None and type(confirm_team) is not bool)):
             raise ValueError("无效设置")
         if team_size is not None:
             if type(team_size) is not int or not 4 <= team_size <= (5 if staffing == "lean" else 9):
@@ -170,12 +290,14 @@ class Company(BackOffice):
             except ValueError as exc:
                 raise ValueError(f"第 {pos} 个模型，{exc}") from exc
             pool.append(conn)
-        check_text(goal, keys.values())
+        check_text(goal + mission, keys.values())
+        docs, skipped = gather(materials) if materials else ([], {})
+        no_secrets(docs, keys.values())
         for c in pool:
             for value in [c["base_url"], *(level["model"] for level in c["tiers"].values())]:
                 check_text(value, keys.values())
         self._start(goal, keys, budget, "live", staffing, pool, office, team_size, confirm_team,
-                    company_title(company_name, keys.values()))
+                    company_title(company_name, keys.values()), mission=mission, intake=(docs, skipped), tools=tools)
 
     def planning(self):
         run = self.state["run"]
@@ -255,12 +377,16 @@ class Company(BackOffice):
         return heir
 
     def _start(self, goal, keys, budget, mode, staffing, pool, office, team_size, confirm_team,
-               company_name="OpenCompany"):
+               company_name="OpenCompany", mission="", company=None, earlier=(), intake=None, tools=False):
         conn = pool[0]
         with self.cv:
             if self.state["run"] and self.state["run"]["status"] not in TERMINAL:
                 raise ValueError("请先完成当前项目")
+            if not company:
+                self.firm = dict(mission=mission, backlog=[])
             self.state = dict(run=dict(id=uuid4().hex, goal=goal, company_name=company_name,
+                                       company=company or uuid4().hex, mission=mission, earlier=list(earlier),
+                                       tools=tools,
                                        budget=budget, spent=0, held=0,
                                        status="running", mode=mode, staffing=staffing, opened=timestamp(),
                                        connections=pool, office=office, team_size=team_size,
@@ -275,6 +401,12 @@ class Company(BackOffice):
             if office:
                 self.state["agents"].append(dict(agent("legal", "法务", "legal", "standard", conn), office=True))
                 self.screen_goal(goal)
+            if mode != "sample":
+                # New material is offered now. Material added during the last milestone is offered too.
+                self.take_in(*intake) if intake and intake[0] else self.offer_reading()
+                self.save_firm()
+                if not self.ready():
+                    self.state["run"]["status"] = "needs_key"
             self.save()
             self.cv.notify_all()
 
@@ -368,7 +500,7 @@ class Company(BackOffice):
             if not item or item["status"] != "pending":
                 raise ValueError("审批不存在或已处理")
             if comment != "":
-                comment = label(comment, 800)
+                comment = label(comment, 2000 if item["kind"] == "brief" else 800)
                 check_text(comment, self.keys.values())
             kind = item["kind"]
             if custom and (kind not in ("direction", "design") or not approve or not comment):
@@ -396,7 +528,8 @@ class Company(BackOffice):
                 if approve:
                     r.update(status="completed", accepted=source["id"])
                     self.artifact_for(source)["review_status"] = "accepted"
-                    self.keys.clear()
+                    if not r.get("mission"):  # A company with a long-term goal keeps working after sign-off.
+                        self.keys.clear()
                     self.event("completed", "CEO 已验收最终稿", source)
                 else:
                     if not comment:
@@ -413,6 +546,14 @@ class Company(BackOffice):
                     self.find(item["blocking_task"])["status"] = "cancelled"
                 elif item.get("plan"):
                     self.economize()
+            elif kind == "intake":
+                if approve:
+                    self.read_material()
+            elif kind == "brief":
+                if approve:  # The CEO may have corrected it. Their wording is what the company keeps.
+                    self.firm["brief"] = comment or item["detail"]
+                    self.save_firm()
+                self.find("plan")["deps"] = []
             elif kind == "legal":
                 if item.get("blocking_task"):
                     if not approve:
@@ -535,9 +676,11 @@ class Company(BackOffice):
     def rework(self, review, feedback, ceo=False):
         original = self.find(review["deps"][0])
         if not ceo and (review["revision"] >= 2 or len(self.state["tasks"]) + 2 > MAX_TASKS):
-            review["status"] = "failed"
-            self.event("review_failed", "返工次数或任务数量已达上限", review)
-            return
+            # Keep the work moving. The latest draft goes forward and the reviewer's remaining
+            # objections travel with it to the CEO, who has the final say anyway.
+            review.update(verdict="pass", reserved=True)
+            self.event("review_reserved", f'{original["title"]}已返工两轮，带着审核人的保留意见继续', review)
+            return False
         previous = list(self.state["tasks"])
         # A revision reads the previous draft, but no older rejected versions.
         inputs = [d for d in original["deps"] if not self.find(d).get("replaced_by")]
@@ -569,6 +712,7 @@ class Company(BackOffice):
                     if t["gate"] == item["id"]:
                         t["status"] = "skipped"
         self.event("rework", f'{original["title"]}需要修改', review)
+        return True
 
     def ready_to_assemble(self, final):
         if final.get("supersedes"):
@@ -577,7 +721,8 @@ class Company(BackOffice):
             return False
         inputs = []
         for t in self.state["tasks"]:
-            if t is final or t["id"] == "plan" or t.get("replaced_by") or t["status"] == "skipped":
+            if (t is final or t["id"] == "plan" or t.get("replaced_by") or t["status"] == "skipped"
+                    or t.get("intake")):
                 continue
             if t["status"] != "done":
                 return False
@@ -620,8 +765,10 @@ class Company(BackOffice):
             if t.get("final") and not self.ready_to_assemble(t):
                 continue
             a = next(a for a in self.state["agents"] if a["id"] == t["agent"])
-            tier = self.tier(a)
-            reserve = 0 if r["mode"] == "sample" else reserve_for(tier)
+            # Planning and reading handed-over material never need the web or a sandbox.
+            tier = self.tier(a, tools=bool(r.get("tools")) and t["id"] != "plan" and not t.get("intake"))
+            reserve = 0 if r["mode"] == "sample" else reserve_for(tier) + (
+                tool_reserve(self.conn(a["provider"])["api"]) if tier.tools else 0)
             shortage = r["spent"] + r["held"] + reserve - r["budget"]
             if shortage > 0:
                 # A concurrent reservation may be released for much less. Wait for settlement.
@@ -671,12 +818,19 @@ class Company(BackOffice):
                 legal = next((self.artifact_for(t)["text"] for t in checks
                               if t["agent"] == "legal" and t is not check), None)
                 final = self.find(check["deps"][0])
+                concerns = "\n\n".join(f'{t["title"]}：{self.artifact_for(t)["text"][:600]}' for t in tasks
+                                       if t.get("reserved") and not t.get("replaced_by"))
                 self.inbox("acceptance", "验收最终稿", self.artifact_for(check)["text"],
-                           final["id"], check=check["id"], **(dict(legal=legal) if legal else {}))
+                           final["id"], check=check["id"], **(dict(legal=legal) if legal else {}),
+                           **(dict(concerns=concerns) if concerns else {}))
                 r["status"] = "waiting"
             else:
                 r["status"] = "failed"
-                self.event("failed", "项目未通过验收，请检查任务与费用记录")
+                # Say why, not only that it stopped: the latest failure is what the CEO has to fix.
+                cause = next((e for e in reversed(self.state["events"]) if e.get("task") and e["kind"] in
+                              ("failed", "review_failed", "refused", "interrupted")), None)
+                self.event("failed", f'「{self.find(cause["task"])["title"]}」未完成。{cause["detail"]}'
+                           if cause else "项目未通过验收，请检查任务与费用记录")
                 self.keys.clear()
         self.save()
         return None
@@ -702,6 +856,15 @@ class Company(BackOffice):
                     teammates=[dict(id=x["id"], name=x["name"], department=x["department"])
                                for x in self.state["agents"]
                                if x["status"] != "removed" and not x.get("office")][:15])
+        if r.get("mission"):
+            if r["mission"] != r["goal"]:
+                data["mission"] = r["mission"]
+            data.update( earlier_milestones=r.get("earlier", []),
+                        later_milestones=self.firm["backlog"][:5])
+        if t.get("intake"):
+            data["material"] = self.material_for(t) if t["intake"] != "brief" else ""
+        if self.firm.get("brief"):
+            data["company_brief"] = self.firm["brief"]
         if t["id"] == "plan" and r.get("team_size"):
             data.update(team_size=r["team_size"], worker_count=r["team_size"] - 2)
         if t.get("consultation"):
@@ -717,14 +880,14 @@ class Company(BackOffice):
 
     def execute(self, work):
         t, a, tier, entry, context, provider = work
-        uncertain = False
+        uncertain, reason = False, ""
         try:
-            value, i, o = provider(tier, INSTRUCTIONS + "\n" + (PLAN if t["id"] == "plan" else WORK),
-                                   context)
+            value, i, o, *fees = provider(tier, prompt(t, a, self.rulebook(), tier.tools), context)
             usage_count(i)
             usage_count(o)
-        except NoGeneration:
-            value, i, o = None, 0, 0
+            fee = usage_count(fees[0]) if fees else 0
+        except NoGeneration as rejected:
+            value, i, o, reason = None, 0, 0, str(rejected)
         except Exception:
             uncertain = True
         with self.cv:
@@ -735,11 +898,14 @@ class Company(BackOffice):
                 t.update(status="failed", retryable=True)
                 self.event("failed", "模型请求未确认，预留金额保留；未自动重试。", t)
             else:
-                actual = cost(tier, i, o)
+                actual = cost(tier, i, o) + fee
                 r["held"] -= entry["reservation"]
                 r["spent"] += actual
-                entry.update(status="settled", input=i, output=o, cost=actual)
-                if i + o > tier.salary or o > tier.output or actual > entry["reservation"]:
+                entry.update(status="settled", input=i, output=o, cost=actual, **(dict(tools=fee) if fee else {}))
+                if tier.tools and actual > entry["reservation"]:
+                    # Tool loops are hard to bound in advance. Record the overrun and let the budget rules decide.
+                    self.event("tool_overrun", f'工具调用使这项任务超出预留 {actual - entry["reservation"]} 微美元', t)
+                if not tier.tools and (i + o > tier.salary or o > tier.output or actual > entry["reservation"]):
                     r.update(status="paused", halted=True, stopping=True)
                     t["status"] = "failed"
                     self.keys.clear()
@@ -751,7 +917,10 @@ class Company(BackOffice):
                         self.accept(t, value)
                     except (ValueError, TypeError, KeyError, AttributeError):
                         t.update(status="failed", retryable=True)
-                        self.event("failed", "模型未返回可用结果，请检查密钥、模型权限或任务长度。", t)
+                        if not reason and value is None and o >= tier.output:
+                            reason = (f"输出达到这位成员单项任务的上限（{tier.output} tokens），内容被截断。"
+                                      "可以把任务写得更具体，或给这位成员换资深模型后重试。")
+                        self.event("failed", reason or "模型返回的内容不符合要求，可以重试。", t)
             if r.get("stopping") and not any(job["status"] == "running" for job in self.state["tasks"]):
                 self.stop()
             self.save()
@@ -800,6 +969,11 @@ class Company(BackOffice):
             elif self.office():
                 self.assign_models()
                 self.budget_check()
+        elif t.get("intake"):
+            content = label(value["artifact"], 4000)
+            self.artifact(t, content)
+            if t["intake"] == "brief":
+                self.inbox("brief", "这份入职简报准确吗？", content, t["id"], blocking_task="plan")
         else:
             content = label(value["artifact"], 18000)
             verdict = value.get("verdict")
@@ -826,10 +1000,8 @@ class Company(BackOffice):
             if t["review"]:
                 t["verdict"] = verdict
                 original = self.find(t["deps"][0])
-                if verdict == "rework":
-                    self.rework(t, content)
-                    if t["status"] == "failed":
-                        return
+                if verdict == "rework" and self.rework(t, content):
+                    pass
                 elif verdict == "escalate":
                     self.inbox("legal", "法务提请 CEO 决定", content, original["id"], check=t["id"])
                 elif original.get("final") and self.office() and t["agent"] != "legal":

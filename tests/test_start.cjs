@@ -64,7 +64,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(nodes.api.children.length,2);
   submit();
   await flush();
-  assert.deepEqual(calls,[['/api/company/start',{company_name:'云笺',goal:'小说工作室',team_size:7,office:true,budget:'1',
+  assert.deepEqual(calls,[['/api/company/start',{company_name:'云笺',mission:'小说工作室',budget:'1',team_size:7,office:true,
     confirm_team:true,connections:[{platform:'openai',model:'large',key:'fake-key-one'},
       {platform:'second',model:'writer',key:'fake-key-two'}]}]]);
   assert.equal(key.value+row[3].value,'');

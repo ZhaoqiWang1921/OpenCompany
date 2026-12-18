@@ -18,6 +18,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1.5 7M12 7v5l4 2"/><path d="M3 4v6h6"/></svg>
     <span id="history-label">项目记录</span>
   </button>
+  <button id="advanced-toggle" class="nav-action" aria-expanded="false" aria-controls="advanced">高级</button>
 </nav></header>
 <main>
   <section id="history" class="paper" hidden>
@@ -25,13 +26,32 @@
     <div id="runs"></div>
     <button id="back">返回工作台</button>
   </section>
+  <section id="advanced" class="paper" hidden>
+    <h2>公司制度</h2>
+    <p class="hint">章程随每次模型调用发送，流程只发给对应的任务。保存后对之后的调用生效。</p>
+    <form id="rules">
+      <div id="rule-fields"></div>
+      <div class="actions"><button type="submit" class="primary">保存</button><span id="rules-status" role="status"></span></div>
+    </form>
+  </section>
   <div id="feedback" role="status"></div>
   <div id="launch" hidden>
     <div class="board">
       <div id="studio" class="scene"></div>
       <form id="start">
         <input id="company-name" aria-label="公司名称" placeholder="公司名称" maxlength="48" autocomplete="off">
-        <textarea id="goal" aria-label="项目目标" rows="3" placeholder="团队要完成什么？" required maxlength="4000"></textarea>
+        <textarea id="goal" aria-label="长期目标" rows="3" placeholder="公司的长期目标" required maxlength="4000"></textarea>
+        <input id="milestone" aria-label="第一个里程碑" placeholder="第一个里程碑（可不填）" maxlength="4000" autocomplete="off">
+        <details id="handover">
+          <summary>接手已有的产品</summary>
+          <textarea id="notes" rows="3" aria-label="补充说明" placeholder="粘贴已有的说明、报告或笔记" maxlength="200000"></textarea>
+          <input id="repo" aria-label="GitHub 公开仓库地址" placeholder="https://github.com/owner/repo" maxlength="300" autocomplete="off">
+          <div class="pick">
+            <label class="file">＋ 文件或 zip<input id="files" type="file" multiple hidden></label>
+            <label class="file">＋ 文件夹<input id="folder" type="file" webkitdirectory hidden></label>
+            <span id="picked"></span>
+          </div>
+        </details>
         <details id="setup">
           <summary>团队设置</summary>
           <div class="fields">
@@ -41,6 +61,8 @@
           <p class="hint" id="team-hint"></p>
           <div id="api"></div>
           <button type="button" id="add-api">＋ 添加模型</button>
+          <label class="check"><input type="checkbox" id="tools"> 允许联网查资料、在平台沙箱里运行代码</label>
+          <p class="hint">仅 OpenAI 和 Anthropic 的成员可用，在平台一侧执行，费用明显更高。</p>
         </details>
         <div class="launch-actions">
           <button id="start-button" type="submit" class="primary">下一步</button>
@@ -81,6 +103,7 @@
     <p role="status" id="failure"></p>
     <section class="paper" id="result-panel" tabindex="-1" aria-label="验收成果" hidden><div id="result"></div></section>
     <div class="grid">
+      <details class="paper" id="goals-panel"><summary id="goals-title">目标</summary><div id="goals"></div></details>
       <details class="paper" id="chat-panel"><summary id="chat-title">团队动态</summary><div id="chat"></div></details>
       <details class="paper" id="team-panel"><summary id="staff-title">团队</summary><div id="agents"></div>
         <div id="team-tools">

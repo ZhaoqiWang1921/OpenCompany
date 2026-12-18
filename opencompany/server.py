@@ -40,6 +40,8 @@ class Handler(BaseHTTPRequestHandler):
         name = self.path.split("?", 1)[0]
         if name == "/api/company":
             return self.reply(200, json.dumps(self.server.company.snapshot()))
+        if name == "/api/rules":
+            return self.reply(200, json.dumps(self.server.company.rules_view()))
         if name == "/api/platforms":
             return self.reply(200, json.dumps(catalog()))
         if name == "/api/history":
@@ -57,7 +59,11 @@ class Handler(BaseHTTPRequestHandler):
                 or self.headers.get("Content-Type") != "application/json"):
             return self.reply(403,'{"error":"只接受本机同源请求"}')
         custom = {"base_url", "model", "input_price", "output_price"}
-        routes = {"/api/company/start": ("start", {"goal", "budget"}, {"key", "staffing", "platform", "office", "connections", "team_size", "confirm_team", "company_name"} | custom),
+        routes = {"/api/company/start": ("start", {"budget"}, {"goal", "mission", "materials", "tools", "key", "staffing", "platform", "office", "connections", "team_size", "confirm_team", "company_name"} | custom),
+                  "/api/company/materials": ("materials", {"uploads"}, set()),
+                  "/api/company/goals": ("goals", set(), {"mission", "goal", "backlog"}),
+                  "/api/company/next": ("advance", set(), {"goal", "budget"}),
+                  "/api/rules": ("rules", set(), {"rules", "reset"}),
                   "/api/company/rename": ("rename", {"run_id", "company_name"}, set()),
                   "/api/company/connect": ("connect", {"platform"}, {"key"} | custom),
                   "/api/company/staff": ("staff", {"action"}, {"id_", "name", "department", "tier",
@@ -68,7 +74,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, "{}")
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 30000 or self.headers.get("Transfer-Encoding"):
+            # Material arrives base64-encoded with a new company or on its own. Everything else is small.
+            limit = 12_000_000 if self.path in ("/api/company/start", "/api/company/materials") else 30000
+            if not 0 < size <= limit or self.headers.get("Transfer-Encoding"):
                 raise ValueError
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict):

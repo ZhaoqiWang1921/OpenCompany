@@ -10,11 +10,6 @@ NAMES = {"hr": "人事", "finance": "财务", "legal": "法务"}
 HEADCOUNT = {"auto": 8, "lean": 4}  # workers, not counting the COO or legal
 PERSONAL = (("邮箱", r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}"), ("身份证号", r"(?<!\d)\d{17}[\dXx](?!\d)"),
             ("手机号", r"(?<!\d)1[3-9]\d{9}(?!\d)"), ("长数字串", r"(?<!\d)\d{13,19}(?!\d)"))
-LEGAL_BRIEF = """审核最终稿的隐私与合规：个人信息，无法证实的事实、数据或承诺，知识产权与素材授权，
-目标平台的内容规则，以及任何对外发布或付款的提议。能靠修改解决的，verdict 用 rework 并逐条列出改法。
-必须由 CEO 承担风险才能继续的，verdict 用 escalate，说明风险和可选做法。没有问题用 pass。"""
-
-
 def usd(amount):
     return "$" + (f"{amount/1_000_000:.4f}".rstrip("0").rstrip(".") or "0")
 
@@ -136,4 +131,4 @@ class BackOffice:
             final["status"] = "failed"
             self.event("review_failed", "任务数已满，无法完成法务审核", final)
             return
-        self.add_task("法务审核", "legal", LEGAL_BRIEF, [final["id"]], review=True, round_=revision)
+        self.add_task("法务审核", "legal", "审核最终稿的隐私与合规", [final["id"]], review=True, round_=revision)
