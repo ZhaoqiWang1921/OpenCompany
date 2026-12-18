@@ -1,5 +1,4 @@
 """Local, single-operator HTTP server. Run: python3 -m opencompany"""
-import fcntl
 import json
 import os
 import sys
@@ -8,6 +7,12 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .provider import catalog
 from .runtime import Company
+
+#############
+if os.name == "nt":
+    import msvcrt # Supports Win
+else:
+    import fcntl
 
 HOST = "127.0.0.1:8741"
 ROOT = Path(__file__).parent
@@ -102,9 +107,19 @@ def main():
     db = os.environ.get("COMPANY_DB", str(ROOT.parent / "company.sqlite3"))
     with os.fdopen(os.open(db+".lock", os.O_CREAT | os.O_RDWR, 0o600), "a") as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if os.name == "nt":
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
         except BlockingIOError:
             raise SystemExit("Another OpenCompany server is using this database")
+
+        except OSError as exc:
+            if os.name == "nt" and exc.errno == errno.EACCES:
+                raise SystemExit("Another OpenCompany server is using this database")
+            raise
         with ThreadingHTTPServer(("127.0.0.1", 8741), Handler) as server:
             server.company = Company(db)
             print("OpenCompany • http://"+HOST, flush=True)
